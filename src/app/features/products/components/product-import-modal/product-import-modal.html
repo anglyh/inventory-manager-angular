@@ -71,6 +71,75 @@
           </div>
         }
       </div>
+
+      <!-- Clave local de Gemini: opcional si el servidor ya tiene GEMINI_API_KEY, guardada solo en este navegador. -->
+      <div class="rounded-field bg-base-200/60 p-3">
+        @if (savedApiKey() && !apiKeyEditorOpen()) {
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-base-content">
+              <ng-icon name="tablerKey" size="16" class="text-success" aria-hidden="true" />
+              <small>Clave de Gemini guardada en este navegador.</small>
+            </div>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="cursor-pointer text-neutral underline underline-offset-2 hover:text-base-content"
+                (click)="apiKeyEditorOpen.set(true)"
+              >
+                <small>Cambiar</small>
+              </button>
+              <button
+                type="button"
+                class="cursor-pointer text-error underline underline-offset-2"
+                (click)="clearLocalApiKey()"
+              >
+                <small>Borrar</small>
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 font-medium text-base-content">
+                <ng-icon name="tablerKey" size="16" class="text-neutral" aria-hidden="true" />
+                <span>Clave de Gemini</span>
+                <small class="font-normal text-neutral">(solo si no está en el servidor)</small>
+              </div>
+              @if (savedApiKey()) {
+                <button
+                  type="button"
+                  class="cursor-pointer text-neutral underline underline-offset-2"
+                  (click)="apiKeyEditorOpen.set(false)"
+                >
+                  <small>Cancelar</small>
+                </button>
+              }
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="password"
+                autocomplete="off"
+                placeholder="Pega tu API Key de Google AI Studio (AIza...)"
+                class="input input-bordered w-full bg-base-100"
+                [value]="apiKeyDraft()"
+                (input)="updateApiKeyDraft($event)"
+                (keydown.enter)="$event.preventDefault(); saveLocalApiKey()"
+              />
+              <app-button
+                type="button"
+                variant="outline"
+                [disabled]="apiKeyDraft().trim().length < 10"
+                (click)="saveLocalApiKey()"
+              >
+                Guardar
+              </app-button>
+            </div>
+            <small class="text-neutral">
+              Se guarda únicamente en este navegador (nunca se sube al código). Puedes crearla gratis en Google AI Studio.
+            </small>
+          </div>
+        }
+      </div>
     } @else {
       <div
         class="flex flex-col items-center justify-center gap-3 rounded-field bg-base-200/60 p-6 text-center transition-colors"

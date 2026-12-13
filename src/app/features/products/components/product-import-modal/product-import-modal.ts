@@ -7,6 +7,7 @@ import {
   tablerCheck,
   tablerDownload,
   tablerFileSpreadsheet,
+  tablerKey,
   tablerPhoto,
   tablerPlus,
   tablerTrash,
@@ -126,6 +127,7 @@ function validateDraftRow(draft: EditableDraftRow): ValidatedDraftRow {
       tablerCheck,
       tablerDownload,
       tablerFileSpreadsheet,
+      tablerKey,
       tablerPhoto,
       tablerPlus,
       tablerTrash,
@@ -140,12 +142,17 @@ export class ProductImportModal {
 
   readonly maxRows = MAX_IMPORT_ROWS;
   readonly sourceOptions = SOURCE_OPTIONS;
+  private readonly apiKeyStorageKey = 'inventory_gemini_api_key';
 
   /** Emitido tras importar al menos un producto para que la página recargue la tabla y categorías. */
   imported = output<void>();
   closed = output<void>();
 
   sourceMode = signal<ImportSource>('photo');
+  /** Clave de Gemini guardada solo en este navegador (si el servidor no tiene GEMINI_API_KEY). */
+  savedApiKey = signal<string>(this.readStoredApiKey());
+  apiKeyDraft = signal<string>('');
+  apiKeyEditorOpen = signal<boolean>(!this.savedApiKey());
   isDragging = signal(false);
   isLoadingSource = signal(false);
   loadingMessage = signal('Procesando...');
@@ -189,6 +196,47 @@ export class ProductImportModal {
   setSourceMode(mode: ImportSource) {
     this.sourceMode.set(mode);
     this.sourceError.set(null);
+  }
+
+  private readStoredApiKey(): string {
+    try {
+      return localStorage.getItem(this.apiKeyStorageKey)?.trim() ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  updateApiKeyDraft(event: Event) {
+    this.apiKeyDraft.set((event.target as HTMLInputElement).value);
+  }
+
+  saveLocalApiKey() {
+    const cleaned = this.apiKeyDraft().trim();
+    if (cleaned.length < 10) {
+      this.sourceError.set('La clave de Gemini parece demasiado corta. Revísala e inténtalo de nuevo.');
+      return;
+    }
+    try {
+      localStorage.setItem(this.apiKeyStorageKey, cleaned);
+    } catch {
+      // Si el navegador bloquea storage, al menos se conserva en memoria durante la sesión.
+    }
+    this.savedApiKey.set(cleaned);
+    this.apiKeyDraft.set('');
+    this.apiKeyEditorOpen.set(false);
+    this.sourceError.set(null);
+    this.notification.show('Clave de Gemini guardada en este navegador', 'success');
+  }
+
+  clearLocalApiKey() {
+    try {
+      localStorage.removeItem(this.apiKeyStorageKey);
+    } catch {
+      // ignore
+    }
+    this.savedApiKey.set('');
+    this.apiKeyDraft.set('');
+    this.apiKeyEditorOpen.set(true);
   }
 
   downloadTemplate() {
@@ -242,10 +290,12 @@ export class ProductImportModal {
       this.photoPreviewUrl.set(prepared.previewDataUrl);
       this.loadingMessage.set('Reconociendo productos con IA...');
 
+      const localKey = this.savedApiKey().trim();
       this.productService
         .extractProductsFromImage({
           imageBase64: prepared.imageBase64,
           mimeType: prepared.mimeType,
+          ...(localKey ? { apiKey: localKey } : {}),
         })
         .pipe(finalize(() => this.isLoadingSource.set(false)))
         .subscribe({
@@ -273,9 +323,11 @@ export class ProductImportModal {
             this.draftRows.set(rows);
           },
           error: error => {
-            this.sourceError.set(
-              resolveApiError(error, 'No se pudo analizar la foto. Inténtalo de nuevo.').message,
-            );
+            const message = resolveApiError(error, 'No se pudo analizar la foto. Inténtalo de nuevo.').message;
+            this.sourceError.set(message);
+            if (message.toLowerCase().includes('gemini') || message.toLowerCase().includes('api key')) {
+              this.apiKeyEditorOpen.set(true);
+            }
           },
         });
     } catch (error) {
