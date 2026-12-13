@@ -15,8 +15,8 @@ export class ProductService {
 
   /**
    * `categoryId`: ids separados por coma; "none" pide los productos sin categoría.
-   * `stock: 'low'`: solo los que están en o bajo el mínimo (por reponer).
-   * `sort`: orden por precio de venta (`price_asc` o `price_desc`).
+   * `stock: 'low'`: solo los que están en o bajo el mínimo (usado desde alertas de reportes).
+   * `sort`: orden por precio, costo o stock (`price_*`, `cost_*`, `stock_*`).
    */
   getProducts(options: Options & { categoryId?: string; stock?: 'low'; sort?: ProductSort }): Observable<PaginatedResponse<ProductWithStock>> {
     const { page = 1, limit = 12, searchTerm, categoryId, stock, sort } = options;

@@ -5,6 +5,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { tablerArrowDown, tablerArrowsSort, tablerArrowUp, tablerDots } from '@ng-icons/tabler-icons';
 import { Button } from '@/shared/components/button/button';
 
+export type SortColumn = 'price' | 'cost' | 'stock';
+
 interface StockStatus {
   label: string;
   class: string;
@@ -21,7 +23,7 @@ export class ProductTable {
   loading = input(false);
   /** Muestra la columna de acciones (solo ADMIN edita productos). */
   editable = input(true);
-  /** Orden activo por precio (`price_asc` | `price_desc` | null). */
+  /** Orden activo por precio, costo o stock (null = por nombre). */
   sort = input<ProductSort | null>(null);
 
   readonly skeletonRows = [0, 1, 2, 3, 4, 5] as const;
@@ -30,18 +32,26 @@ export class ProductTable {
   remove = output<ProductWithStock>();
   sortChange = output<ProductSort | null>();
 
-  /** Alterna orden por precio: normal -> menor a mayor -> mayor a menor -> normal. */
-  togglePriceSort() {
+  /** Alterna orden de una columna: normal -> menor a mayor -> mayor a menor -> normal. */
+  toggleSort(column: SortColumn) {
+    const asc: ProductSort = `${column}_asc`;
+    const desc: ProductSort = `${column}_desc`;
     const current = this.sort();
     const next: ProductSort | null =
-      current === null ? 'price_asc' : current === 'price_asc' ? 'price_desc' : null;
+      current === asc ? desc : current === desc ? null : asc;
     this.sortChange.emit(next);
   }
 
-  priceAriaSort(): 'ascending' | 'descending' | 'none' {
-    if (this.sort() === 'price_asc') return 'ascending';
-    if (this.sort() === 'price_desc') return 'descending';
-    return 'none';
+  sortDirection(column: SortColumn): 'asc' | 'desc' | null {
+    const current = this.sort();
+    if (current === `${column}_asc`) return 'asc';
+    if (current === `${column}_desc`) return 'desc';
+    return null;
+  }
+
+  ariaSortFor(column: SortColumn): 'ascending' | 'descending' | 'none' {
+    const dir = this.sortDirection(column);
+    return dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none';
   }
 
   statusOf(product: ProductWithStock): StockStatus {

@@ -15,7 +15,7 @@
           [selected]="selectedCategoryIds()"
           (selectedChange)="onCategoryChange($event)"
         />
-        <!-- Por reponer: mismo aspecto que el filtro de categorías; activo, queda como chip que se quita con ✕. -->
+        <!-- Si se llegó desde una alerta de reportes (?stock=low), muestra el chip removible. -->
         @if (lowStockOnly()) {
           <button
             type="button"
@@ -26,31 +26,32 @@
             <span class="truncate">Por reponer</span>
             <ng-icon name="tablerX" size="16" class="shrink-0 text-neutral" aria-hidden="true" />
           </button>
-        } @else {
-          <app-button variant="ghost" customClass="bg-base-200 font-normal" (click)="setLowStockOnly(true)">
-            <ng-icon name="tablerAlertTriangle" size="18" aria-hidden="true" />
-            Por reponer
-          </app-button>
         }
 
-        <!-- En celular la columna Precio está oculta: este botón permite ordenar igual que el encabezado de escritorio. -->
-        <app-button
-          variant="ghost"
-          customClass="sm:hidden bg-base-200 font-normal"
-          ariaLabel="Ordenar por precio"
-          (click)="cyclePriceSort()"
-        >
-          @if (priceSort() === 'price_asc') {
-            <ng-icon name="tablerArrowUp" size="16" aria-hidden="true" />
-            Precio: menor
-          } @else if (priceSort() === 'price_desc') {
-            <ng-icon name="tablerArrowDown" size="16" aria-hidden="true" />
-            Precio: mayor
-          } @else {
-            <ng-icon name="tablerArrowsSort" size="16" aria-hidden="true" />
-            Precio
-          }
-        </app-button>
+        <!-- En celular las columnas Precio/Costo/Stock están ocultas: este desplegable permite ordenar igual. -->
+        <div class="dropdown sm:hidden">
+          <button
+            type="button"
+            class="btn gap-1.5 border-0 bg-base-200 font-normal shadow-none"
+            aria-label="Ordenar productos"
+          >
+            <ng-icon name="tablerArrowsSort" size="16" class="text-neutral" aria-hidden="true" />
+            <span>{{ productSort() ? activeSortLabel() : 'Ordenar' }}</span>
+          </button>
+          <ul tabindex="-1" class="dropdown-content menu z-10 mt-1 w-56 rounded-box bg-base-100 p-1 shadow-lg">
+            @for (option of sortOptions; track option.label) {
+              <li>
+                <button
+                  type="button"
+                  [class.menu-active]="option.value === productSort()"
+                  (click)="setProductSort(option.value); blurActive()"
+                >
+                  {{ option.label }}
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
       </div>
 
       @if (isAdmin()) {
@@ -87,10 +88,10 @@
       [products]="productResource.value()?.data ?? []"
       [loading]="productResource.isLoading()"
       [editable]="isAdmin()"
-      [sort]="priceSort()"
+      [sort]="productSort()"
       (edit)="openModal($event)"
       (remove)="askDelete($event)"
-      (sortChange)="setPriceSort($event)"
+      (sortChange)="setProductSort($event)"
     />
   </section>
 

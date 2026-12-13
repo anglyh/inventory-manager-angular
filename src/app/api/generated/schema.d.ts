@@ -1521,8 +1521,8 @@ export interface paths {
                     limit?: number;
                     /** @description "low": solo productos con stock en o bajo el mínimo (por reponer), los más urgentes primero. */
                     stock?: "low";
-                    /** @description Orden por precio: "price_asc" (menor a mayor) o "price_desc" (mayor a menor). Por defecto ordena por nombre. */
-                    sort?: "price_asc" | "price_desc";
+                    /** @description Orden de resultados: "price_asc" | "price_desc" (precio), "cost_asc" | "cost_desc" (costo promedio) o "stock_asc" | "stock_desc" (stock). Por defecto ordena por nombre. */
+                    sort?: "price_asc" | "price_desc" | "cost_asc" | "cost_desc" | "stock_asc" | "stock_desc";
                 };
                 header?: never;
                 path?: never;

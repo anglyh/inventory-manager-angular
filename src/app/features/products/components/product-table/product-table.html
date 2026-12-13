@@ -20,26 +20,60 @@
         <tr class="border-base-200 text-neutral">
           <th class="w-full pl-0 font-medium">Producto</th>
           <th class="hidden font-medium md:table-cell">Categoría</th>
-          <th class="hidden text-end font-medium sm:table-cell" [attr.aria-sort]="priceAriaSort()">
+          <th class="hidden text-end font-medium sm:table-cell" [attr.aria-sort]="ariaSortFor('price')">
             <button
               type="button"
               class="inline-flex cursor-pointer items-center justify-end gap-1 font-medium transition-colors hover:text-base-content"
-              [class.text-base-content]="sort() !== null"
+              [class.text-base-content]="sortDirection('price') !== null"
               title="Ordenar por precio"
-              (click)="togglePriceSort()"
+              (click)="toggleSort('price')"
             >
               <span>Precio</span>
-              @if (sort() === 'price_asc') {
+              @if (sortDirection('price') === 'asc') {
                 <ng-icon name="tablerArrowUp" size="15" aria-hidden="true" />
-              } @else if (sort() === 'price_desc') {
+              } @else if (sortDirection('price') === 'desc') {
                 <ng-icon name="tablerArrowDown" size="15" aria-hidden="true" />
               } @else {
                 <ng-icon name="tablerArrowsSort" size="15" class="opacity-60" aria-hidden="true" />
               }
             </button>
           </th>
-          <th class="hidden text-end font-medium sm:table-cell">Costo</th>
-          <th class="hidden text-end font-medium sm:table-cell">Stock</th>
+          <th class="hidden text-end font-medium sm:table-cell" [attr.aria-sort]="ariaSortFor('cost')">
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center justify-end gap-1 font-medium transition-colors hover:text-base-content"
+              [class.text-base-content]="sortDirection('cost') !== null"
+              title="Ordenar por costo"
+              (click)="toggleSort('cost')"
+            >
+              <span>Costo</span>
+              @if (sortDirection('cost') === 'asc') {
+                <ng-icon name="tablerArrowUp" size="15" aria-hidden="true" />
+              } @else if (sortDirection('cost') === 'desc') {
+                <ng-icon name="tablerArrowDown" size="15" aria-hidden="true" />
+              } @else {
+                <ng-icon name="tablerArrowsSort" size="15" class="opacity-60" aria-hidden="true" />
+              }
+            </button>
+          </th>
+          <th class="hidden text-end font-medium sm:table-cell" [attr.aria-sort]="ariaSortFor('stock')">
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center justify-end gap-1 font-medium transition-colors hover:text-base-content"
+              [class.text-base-content]="sortDirection('stock') !== null"
+              title="Ordenar por stock"
+              (click)="toggleSort('stock')"
+            >
+              <span>Stock</span>
+              @if (sortDirection('stock') === 'asc') {
+                <ng-icon name="tablerArrowUp" size="15" aria-hidden="true" />
+              } @else if (sortDirection('stock') === 'desc') {
+                <ng-icon name="tablerArrowDown" size="15" aria-hidden="true" />
+              } @else {
+                <ng-icon name="tablerArrowsSort" size="15" class="opacity-60" aria-hidden="true" />
+              }
+            </button>
+          </th>
           <th class="hidden font-medium sm:table-cell">Estado</th>
           @if (editable()) {
             <th class="w-0 pr-0"><span class="sr-only">Acciones</span></th>
