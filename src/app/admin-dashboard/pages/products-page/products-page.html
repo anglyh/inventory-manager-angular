@@ -32,6 +32,25 @@
             Por reponer
           </app-button>
         }
+
+        <!-- En celular la columna Precio está oculta: este botón permite ordenar igual que el encabezado de escritorio. -->
+        <app-button
+          variant="ghost"
+          customClass="sm:hidden bg-base-200 font-normal"
+          ariaLabel="Ordenar por precio"
+          (click)="cyclePriceSort()"
+        >
+          @if (priceSort() === 'price_asc') {
+            <ng-icon name="tablerArrowUp" size="16" aria-hidden="true" />
+            Precio: menor
+          } @else if (priceSort() === 'price_desc') {
+            <ng-icon name="tablerArrowDown" size="16" aria-hidden="true" />
+            Precio: mayor
+          } @else {
+            <ng-icon name="tablerArrowsSort" size="16" aria-hidden="true" />
+            Precio
+          }
+        </app-button>
       </div>
 
       @if (isAdmin()) {
@@ -68,8 +87,10 @@
       [products]="productResource.value()?.data ?? []"
       [loading]="productResource.isLoading()"
       [editable]="isAdmin()"
+      [sort]="priceSort()"
       (edit)="openModal($event)"
       (remove)="askDelete($event)"
+      (sortChange)="setPriceSort($event)"
     />
   </section>
 

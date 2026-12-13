@@ -46,6 +46,9 @@ export interface ProductWithStock extends Product {
 export type BarcodeLookup = components['schemas']['BarcodeLookup'];
 export type BarcodeSuggestion = NonNullable<BarcodeLookup['suggestion']>;
 
+/** Orden por precio soportado por GET /product (`sort`). */
+export type ProductSort = 'price_asc' | 'price_desc';
+
 /** Cuerpo y respuesta de POST /product/bulk (importación masiva desde CSV/Excel). */
 export type BulkCreateProductsBody = components['schemas']['BulkCreateProducts'];
 export type BulkCreateProductItem = BulkCreateProductsBody['products'][number];

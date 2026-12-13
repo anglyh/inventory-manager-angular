@@ -1521,6 +1521,8 @@ export interface paths {
                     limit?: number;
                     /** @description "low": solo productos con stock en o bajo el mínimo (por reponer), los más urgentes primero. */
                     stock?: "low";
+                    /** @description Orden por precio: "price_asc" (menor a mayor) o "price_desc" (mayor a menor). Por defecto ordena por nombre. */
+                    sort?: "price_asc" | "price_desc";
                 };
                 header?: never;
                 path?: never;
@@ -1850,7 +1852,10 @@ export interface paths {
             };
         };
         post?: never;
-        /** Desactivar un producto */
+        /**
+         * Eliminar o desactivar un producto
+         * @description Si el producto no tiene movimientos de inventario, se elimina definitivamente (liberando nombre y código de barras). Si ya tiene historial, se desactiva para preservar los reportes.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -1863,7 +1868,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Producto desactivado. Sin cuerpo de respuesta. */
+                /** @description Producto eliminado o desactivado. Sin cuerpo de respuesta. */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -3135,7 +3140,7 @@ export interface components {
                  */
                 categoryName?: string | null;
                 /**
-                 * @default 0
+                 * @default 5
                  * @example 10
                  */
                 minStock: number;
@@ -3438,7 +3443,7 @@ export interface components {
              */
             categoryId?: string | null;
             /**
-             * @default 0
+             * @default 5
              * @example 10
              */
             minStock: number;

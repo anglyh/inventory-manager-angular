@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of, tap } from 'rxjs';
-import { BarcodeLookup, BulkCreateProductsBody, BulkCreateProductsResult, Product, ProductOption, ProductUpsertBody, ProductWithStock } from '../interfaces/product.interface';
+import { BarcodeLookup, BulkCreateProductsBody, BulkCreateProductsResult, Product, ProductOption, ProductSort, ProductUpsertBody, ProductWithStock } from '../interfaces/product.interface';
 import { environment } from '@environments/environment';
 import { Options, PaginatedResponse } from '@/shared/interfaces/pagination.interface';
 
@@ -16,9 +16,10 @@ export class ProductService {
   /**
    * `categoryId`: ids separados por coma; "none" pide los productos sin categoría.
    * `stock: 'low'`: solo los que están en o bajo el mínimo (por reponer).
+   * `sort`: orden por precio de venta (`price_asc` o `price_desc`).
    */
-  getProducts(options: Options & { categoryId?: string; stock?: 'low' }): Observable<PaginatedResponse<ProductWithStock>> {
-    const { page = 1, limit = 12, searchTerm, categoryId, stock } = options;
+  getProducts(options: Options & { categoryId?: string; stock?: 'low'; sort?: ProductSort }): Observable<PaginatedResponse<ProductWithStock>> {
+    const { page = 1, limit = 12, searchTerm, categoryId, stock, sort } = options;
 
     let params = new HttpParams()
       .set('page', page)
@@ -34,6 +35,10 @@ export class ProductService {
 
     if (stock) {
       params = params.set('stock', stock)
+    }
+
+    if (sort) {
+      params = params.set('sort', sort)
     }
 
     return this.http.get<PaginatedResponse<ProductWithStock>>(`${baseUrl}`, {
