@@ -1,146 +1,370 @@
 <div class="flex flex-col gap-4">
-  <div>
-    <h3 class="font-medium text-subtitle text-base-content">Importar productos</h3>
-    <small class="text-neutral">Sube un archivo Excel (.xlsx) o CSV para agregar varios productos a la vez.</small>
-  </div>
-
-  <!-- Paso 1: Selección de archivo -->
-  @if (!parsed() && !result()) {
-    <div
-      class="flex flex-col items-center justify-center gap-3 rounded-field bg-base-200/60 p-6 text-center transition-colors"
-      [class.bg-base-200]="isDragging()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave($event)"
-      (drop)="onDrop($event)"
-    >
-      <div class="flex size-12 items-center justify-center rounded-field bg-base-100 text-neutral">
-        <ng-icon name="tablerFileSpreadsheet" size="24" aria-hidden="true" />
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <span class="font-medium text-base-content">Arrastra tu archivo aquí o selecciónalo</span>
-        <small class="text-neutral">Formatos .xlsx o .csv · hasta {{ maxRows }} productos por carga</small>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-        <label class="btn btn-primary cursor-pointer rounded-field">
-          @if (isParsing()) {
-            <span class="loading loading-spinner" aria-hidden="true"></span>
-            Leyendo archivo...
-          } @else {
-            <ng-icon name="tablerUpload" size="18" aria-hidden="true" />
-            Elegir archivo
-          }
-          <input
-            type="file"
-            class="hidden"
-            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            [disabled]="isParsing()"
-            (change)="onFileSelected($event)"
-          />
-        </label>
-
-        <app-button type="button" variant="outline" (click)="downloadTemplate()">
-          <ng-icon name="tablerDownload" size="18" aria-hidden="true" />
-          Descargar plantilla
-        </app-button>
-      </div>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h3 class="font-medium text-subtitle text-base-content">Importar productos</h3>
+      <small class="text-neutral">Carga varios productos a la vez desde una foto o un archivo Excel/CSV.</small>
     </div>
 
-    @if (parseError(); as err) {
+    @if (!hasPreview() && !result()) {
+      <app-segmented-control
+        label="Origen de importación"
+        surface="card"
+        [options]="sourceOptions"
+        [value]="sourceMode()"
+        (valueChange)="setSourceMode($event)"
+      />
+    }
+  </div>
+
+  <!-- Paso 1: Selección de origen (Foto o Archivo) -->
+  @if (!hasPreview() && !result()) {
+    @if (sourceMode() === 'photo') {
+      <div
+        class="flex flex-col items-center justify-center gap-3 rounded-field bg-base-200/60 p-6 text-center transition-colors"
+        [class.bg-base-200]="isDragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        @if (isLoadingSource()) {
+          @if (photoPreviewUrl(); as url) {
+            <img [src]="url" alt="Foto seleccionada" class="max-h-40 rounded-field object-contain" />
+          }
+          <div class="flex items-center gap-2 text-base-content">
+            <span class="loading loading-spinner" aria-hidden="true"></span>
+            <span>{{ loadingMessage() }}</span>
+          </div>
+          <small class="text-neutral">Esto suele tomar solo unos segundos.</small>
+        } @else {
+          <div class="flex size-12 items-center justify-center rounded-field bg-base-100 text-neutral">
+            <ng-icon name="tablerPhoto" size="24" aria-hidden="true" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span class="font-medium text-base-content">Toma o sube una foto de tus productos o lista de precios</span>
+            <small class="text-neutral">La IA extraerá nombres, precios y categorías para que los revises y edites antes de guardar.</small>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <label class="btn btn-primary cursor-pointer rounded-field">
+              <ng-icon name="tablerCamera" size="18" aria-hidden="true" />
+              Tomar foto
+              <input
+                type="file"
+                class="hidden"
+                accept="image/*"
+                capture="environment"
+                (change)="onImageSelected($event)"
+              />
+            </label>
+
+            <label class="btn btn-outline cursor-pointer rounded-field">
+              <ng-icon name="tablerUpload" size="18" aria-hidden="true" />
+              Elegir imagen
+              <input
+                type="file"
+                class="hidden"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="onImageSelected($event)"
+              />
+            </label>
+          </div>
+        }
+      </div>
+    } @else {
+      <div
+        class="flex flex-col items-center justify-center gap-3 rounded-field bg-base-200/60 p-6 text-center transition-colors"
+        [class.bg-base-200]="isDragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="flex size-12 items-center justify-center rounded-field bg-base-100 text-neutral">
+          <ng-icon name="tablerFileSpreadsheet" size="24" aria-hidden="true" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <span class="font-medium text-base-content">Arrastra tu archivo aquí o selecciónalo</span>
+          <small class="text-neutral">Formatos .xlsx o .csv · hasta {{ maxRows }} productos por carga</small>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <label class="btn btn-primary cursor-pointer rounded-field">
+            @if (isLoadingSource()) {
+              <span class="loading loading-spinner" aria-hidden="true"></span>
+              {{ loadingMessage() }}
+            } @else {
+              <ng-icon name="tablerUpload" size="18" aria-hidden="true" />
+              Elegir archivo
+            }
+            <input
+              type="file"
+              class="hidden"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              [disabled]="isLoadingSource()"
+              (change)="onSpreadsheetSelected($event)"
+            />
+          </label>
+
+          <app-button type="button" variant="outline" (click)="downloadTemplate()">
+            <ng-icon name="tablerDownload" size="18" aria-hidden="true" />
+            Descargar plantilla
+          </app-button>
+        </div>
+      </div>
+
+      <div class="rounded-field bg-base-200/60 p-3">
+        <div class="font-medium text-base-content mb-1">Columnas aceptadas</div>
+        <small class="block text-neutral">
+          <strong>Obligatorias:</strong> nombre, precio_venta ·
+          <strong>Opcionales:</strong> stock_minimo, codigo_barras, categoria
+        </small>
+      </div>
+    }
+
+    @if (sourceError(); as err) {
       <div role="alert" class="rounded-field bg-error-soft p-3 text-error">
         {{ err }}
       </div>
     }
 
-    <div class="rounded-field bg-base-200/60 p-3">
-      <div class="font-medium text-base-content mb-1">Columnas aceptadas</div>
-      <small class="block text-neutral">
-        <strong>Obligatorias:</strong> nombre, precio_venta ·
-        <strong>Opcionales:</strong> stock_minimo, codigo_barras, categoria
-      </small>
-    </div>
-
     <div class="flex justify-end">
-      <app-button type="button" variant="ghost" (click)="closed.emit()">Cancelar</app-button>
+      <app-button type="button" variant="ghost" [disabled]="isLoadingSource()" (click)="closed.emit()">
+        Cancelar
+      </app-button>
     </div>
   }
 
-  <!-- Paso 2: Vista previa y validación local -->
-  @if (parsed(); as data) {
-    @if (!result()) {
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-field bg-base-200/60 p-3">
-        <div class="flex min-w-0 items-center gap-2">
-          <ng-icon name="tablerFileSpreadsheet" size="20" class="shrink-0 text-neutral" aria-hidden="true" />
-          <span class="truncate font-medium text-base-content">{{ data.fileName }}</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="badge badge-sm border-0 bg-success-soft text-success tabular-nums">
-            {{ data.validRows.length }} válidos
-          </span>
-          @if (data.invalidRows.length > 0) {
-            <span class="badge badge-sm border-0 bg-error-soft text-error tabular-nums">
-              {{ data.invalidRows.length }} con errores
-            </span>
-          }
-        </div>
+  <!-- Paso 2: Vista previa EDITABLE (tanto para Foto IA como para Excel/CSV) -->
+  @if (hasPreview()) {
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-field bg-base-200/60 p-3">
+      <div class="flex min-w-0 items-center gap-2">
+        <ng-icon
+          [name]="photoPreviewUrl() ? 'tablerPhoto' : 'tablerFileSpreadsheet'"
+          size="20"
+          class="shrink-0 text-neutral"
+          aria-hidden="true"
+        />
+        <span class="truncate font-medium text-base-content">{{ sourceLabel() }}</span>
+        @if (photoPreviewUrl()) {
+          <button
+            type="button"
+            class="cursor-pointer text-neutral underline underline-offset-2 hover:text-base-content"
+            (click)="showPhotoPreview.set(!showPhotoPreview())"
+          >
+            {{ showPhotoPreview() ? 'Ocultar foto' : 'Ver foto' }}
+          </button>
+        }
       </div>
 
-      @if (data.truncated) {
-        <div class="rounded-field bg-warning-soft p-3 text-warning">
-          El archivo supera las {{ maxRows }} filas; se cargarán solo las primeras {{ maxRows }}.
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge badge-sm border-0 bg-success-soft text-success tabular-nums">
+          {{ validRows().length }} listos
+        </span>
+        @if (invalidRows().length > 0) {
+          <span class="badge badge-sm border-0 bg-error-soft text-error tabular-nums">
+            {{ invalidRows().length }} por corregir
+          </span>
+        }
+      </div>
+    </div>
+
+    @if (showPhotoPreview() && photoPreviewUrl(); as url) {
+      <div class="flex justify-center rounded-field bg-base-200/60 p-3">
+        <img [src]="url" alt="Foto original" class="max-h-64 rounded-field object-contain" />
+      </div>
+    }
+
+    @if (truncated()) {
+      <div class="rounded-field bg-warning-soft p-3 text-warning">
+        El archivo supera las {{ maxRows }} filas; se cargaron solo las primeras {{ maxRows }}.
+      </div>
+    }
+
+    <small class="text-neutral">
+      Puedes editar cualquier campo directamente o quitar filas antes de importar.
+    </small>
+
+    <!-- Escritorio: tabla editable -->
+    <div class="hidden max-h-96 overflow-y-auto rounded-field bg-base-200/60 p-2 md:block">
+      <table class="table w-full">
+        <thead>
+          <tr class="border-b border-base-200 text-neutral">
+            <th class="w-10 pl-1">#</th>
+            <th class="min-w-44">Nombre</th>
+            <th class="w-32">Precio (S/)</th>
+            <th class="w-24">Stock mín.</th>
+            <th class="w-36">Código</th>
+            <th class="w-36">Categoría</th>
+            <th class="w-32">Estado</th>
+            <th class="w-10 pr-1"><span class="sr-only">Quitar</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of validatedRows(); track row.id) {
+            <tr class="border-b border-base-200 last:border-b-0">
+              <td class="pl-1 tabular-nums text-neutral">{{ row.row }}</td>
+              <td>
+                <input
+                  type="text"
+                  maxlength="50"
+                  placeholder="Nombre"
+                  class="input input-bordered w-full bg-base-100"
+                  [class.input-error]="!row.name.trim() || row.name.trim().length > 50"
+                  [value]="row.name"
+                  (input)="updateField(row.id, 'name', $event)"
+                />
+              </td>
+              <td>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="0.00"
+                  class="input input-bordered w-full bg-base-100 tabular-nums"
+                  [class.input-error]="row.errors.includes('Falta precio') || row.errors.includes('Precio inválido') || row.errors.includes('Precio negativo') || row.errors.includes('Máx. 2 decimales')"
+                  [value]="row.salePriceText"
+                  (input)="updateField(row.id, 'salePriceText', $event)"
+                />
+              </td>
+              <td>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="5"
+                  class="input input-bordered w-full bg-base-100 tabular-nums"
+                  [class.input-error]="row.errors.includes('Stock mín. inválido')"
+                  [value]="row.minStockText"
+                  (input)="updateField(row.id, 'minStockText', $event)"
+                />
+              </td>
+              <td>
+                <input
+                  type="text"
+                  maxlength="50"
+                  placeholder="Opcional"
+                  class="input input-bordered w-full bg-base-100 tabular-nums"
+                  [value]="row.barcode"
+                  (input)="updateField(row.id, 'barcode', $event)"
+                />
+              </td>
+              <td>
+                <input
+                  type="text"
+                  maxlength="100"
+                  placeholder="Opcional"
+                  class="input input-bordered w-full bg-base-100"
+                  [value]="row.categoryName"
+                  (input)="updateField(row.id, 'categoryName', $event)"
+                />
+              </td>
+              <td>
+                @if (row.errors.length === 0) {
+                  <span class="badge badge-sm border-0 bg-success-soft text-success">Listo</span>
+                } @else {
+                  <span
+                    class="badge badge-sm border-0 bg-error-soft text-error"
+                    [title]="row.errors.join(' · ')"
+                  >
+                    {{ row.errors[0] }}
+                  </span>
+                }
+              </td>
+              <td class="pr-1">
+                <app-button
+                  type="button"
+                  variant="ghost"
+                  customClass="btn-circle text-neutral hover:text-error"
+                  [ariaLabel]="'Quitar fila ' + row.row"
+                  (click)="removeRow(row.id)"
+                >
+                  <ng-icon name="tablerTrash" size="16" aria-hidden="true" />
+                </app-button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Celular: tarjetas editables sin scroll horizontal -->
+    <div class="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-field bg-base-200/60 p-2 md:hidden">
+      @for (row of validatedRows(); track row.id) {
+        <div class="flex flex-col gap-2 rounded-field bg-base-100 p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <small class="tabular-nums text-neutral">#{{ row.row }}</small>
+              @if (row.errors.length === 0) {
+                <span class="badge badge-sm border-0 bg-success-soft text-success">Listo</span>
+              } @else {
+                <span class="badge badge-sm border-0 bg-error-soft text-error">{{ row.errors[0] }}</span>
+              }
+            </div>
+            <app-button
+              type="button"
+              variant="ghost"
+              customClass="btn-circle text-neutral hover:text-error"
+              [ariaLabel]="'Quitar fila ' + row.row"
+              (click)="removeRow(row.id)"
+            >
+              <ng-icon name="tablerTrash" size="16" aria-hidden="true" />
+            </app-button>
+          </div>
+
+          <input
+            type="text"
+            maxlength="50"
+            placeholder="Nombre del producto"
+            class="input input-bordered w-full"
+            [class.input-error]="!row.name.trim()"
+            [value]="row.name"
+            (input)="updateField(row.id, 'name', $event)"
+          />
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="input input-bordered flex items-center gap-1.5" [class.input-error]="row.errors.includes('Falta precio') || row.errors.includes('Precio inválido')">
+              <span class="text-neutral">S/</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                placeholder="Precio"
+                class="w-full min-w-0 tabular-nums"
+                [value]="row.salePriceText"
+                (input)="updateField(row.id, 'salePriceText', $event)"
+              />
+            </label>
+            <input
+              type="text"
+              inputmode="numeric"
+              placeholder="Stock mín. (5)"
+              class="input input-bordered w-full tabular-nums"
+              [value]="row.minStockText"
+              (input)="updateField(row.id, 'minStockText', $event)"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              maxlength="100"
+              placeholder="Categoría"
+              class="input input-bordered w-full"
+              [value]="row.categoryName"
+              (input)="updateField(row.id, 'categoryName', $event)"
+            />
+            <input
+              type="text"
+              maxlength="50"
+              placeholder="Código barras"
+              class="input input-bordered w-full tabular-nums"
+              [value]="row.barcode"
+              (input)="updateField(row.id, 'barcode', $event)"
+            />
+          </div>
         </div>
       }
+    </div>
 
-      <div class="max-h-72 overflow-y-auto rounded-field bg-base-200/60 p-2">
-        <table class="table w-full">
-          <thead>
-            <tr class="border-b border-base-200 text-neutral">
-              <th class="pl-1">Fila</th>
-              <th>Nombre</th>
-              <th class="text-right">Precio</th>
-              <th class="hidden sm:table-cell text-right">Stock mín.</th>
-              <th class="hidden md:table-cell">Categoría</th>
-              <th class="pr-1">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of data.rows; track row.row) {
-              <tr class="border-b border-base-200 last:border-b-0">
-                <td class="pl-1 tabular-nums text-neutral">{{ row.row }}</td>
-                <td class="max-w-44 truncate font-medium text-base-content" [title]="row.name">
-                  {{ row.name || '—' }}
-                  @if (row.barcode) {
-                    <small class="block font-normal tabular-nums text-neutral">{{ row.barcode }}</small>
-                  }
-                </td>
-                <td class="text-right tabular-nums">
-                  @if (row.salePrice !== null) {
-                    S/ {{ row.salePrice | number: '1.2-2' }}
-                  } @else {
-                    —
-                  }
-                </td>
-                <td class="hidden sm:table-cell text-right tabular-nums">{{ row.minStock }}</td>
-                <td class="hidden md:table-cell max-w-32 truncate text-neutral">{{ row.categoryName || '—' }}</td>
-                <td class="pr-1">
-                  @if (row.errors.length === 0) {
-                    <span class="badge badge-sm border-0 bg-success-soft text-success">Listo</span>
-                  } @else {
-                    <span
-                      class="badge badge-sm border-0 bg-error-soft text-error"
-                      [title]="row.errors.join(' · ')"
-                    >
-                      {{ row.errors[0] }}
-                    </span>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <label class="flex cursor-pointer items-center gap-2">
         <input
           type="checkbox"
@@ -152,26 +376,36 @@
         <span class="text-base-content">Crear automáticamente las categorías que no existan</span>
       </label>
 
-      @if (data.invalidRows.length > 0 && data.validRows.length > 0) {
-        <small class="text-neutral">
-          Las filas con errores se omitirán; solo se enviarán los {{ data.validRows.length }} productos válidos.
-        </small>
-      }
+      <app-button
+        type="button"
+        variant="outline"
+        [disabled]="isUploading() || draftRows().length >= maxRows"
+        (click)="addEmptyRow()"
+      >
+        <ng-icon name="tablerPlus" size="16" aria-hidden="true" />
+        Agregar fila
+      </app-button>
+    </div>
 
-      <div class="flex flex-wrap justify-end gap-2 pt-2">
-        <app-button type="button" variant="ghost" [disabled]="isUploading()" (click)="reset()">
-          Cambiar archivo
-        </app-button>
-        <app-button
-          type="button"
-          [loading]="isUploading()"
-          [disabled]="data.validRows.length === 0 || isUploading()"
-          (click)="confirmImport()"
-        >
-          Importar {{ data.validRows.length }} {{ data.validRows.length === 1 ? 'producto' : 'productos' }}
-        </app-button>
-      </div>
+    @if (invalidRows().length > 0 && validRows().length > 0) {
+      <small class="text-neutral">
+        Las filas por corregir se omitirán si continúas; solo se importarán los {{ validRows().length }} productos listos.
+      </small>
     }
+
+    <div class="flex flex-wrap justify-end gap-2 pt-2">
+      <app-button type="button" variant="ghost" [disabled]="isUploading()" (click)="reset()">
+        Volver
+      </app-button>
+      <app-button
+        type="button"
+        [loading]="isUploading()"
+        [disabled]="validRows().length === 0 || isUploading()"
+        (click)="confirmImport()"
+      >
+        Importar {{ validRows().length }} {{ validRows().length === 1 ? 'producto' : 'productos' }}
+      </app-button>
+    </div>
   }
 
   <!-- Paso 3: Resultado de la importación -->
@@ -220,7 +454,7 @@
           <table class="table w-full">
             <thead>
               <tr class="border-b border-base-200 text-neutral">
-                <th class="pl-1">Fila</th>
+                <th class="pl-1">#</th>
                 <th>Producto</th>
                 <th class="pr-1">Motivo</th>
               </tr>

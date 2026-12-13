@@ -16,6 +16,7 @@ export function mapApiError(error: ApiError): MappedError {
       return { toast: 'No se encontró: puede que se haya eliminado.' };
     case 'CONFLICT':
     case 'TOO_MANY_REQUESTS':
+    case 'SERVICE_UNAVAILABLE':
       return { toast: error.message };
     case 'INVALID_JSON':
     case 'BAD_REQUEST':

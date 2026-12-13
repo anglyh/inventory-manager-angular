@@ -60,3 +60,8 @@ export type BulkCreateProductsBody = components['schemas']['BulkCreateProducts']
 export type BulkCreateProductItem = BulkCreateProductsBody['products'][number];
 export type BulkCreateProductsResult = components['schemas']['BulkCreateProductsResult'];
 export type BulkCreateProductResultItem = BulkCreateProductsResult['results'][number];
+
+/** Cuerpo y respuesta de POST /product/extract-from-image (visión IA con Gemini). */
+export type ExtractProductsFromImageBody = components['schemas']['ExtractProductsFromImage'];
+export type ExtractProductsFromImageResult = components['schemas']['ExtractProductsFromImageResult'];
+export type ExtractedProductDraft = ExtractProductsFromImageResult['products'][number];

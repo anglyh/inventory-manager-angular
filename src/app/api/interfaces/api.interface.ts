@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'INVALID_JSON'
   | 'DB_ERROR'
   | 'TOO_MANY_REQUESTS'
+  | 'SERVICE_UNAVAILABLE'
   | 'VALIDATION_ERROR';
 
 export type ApiError =

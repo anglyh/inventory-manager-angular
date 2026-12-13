@@ -1684,6 +1684,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/product/extract-from-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extraer borrador de productos desde una foto usando IA (Gemini)
+         * @description Analiza una imagen (foto de estante, etiquetas, lista o boleta) con Google Gemini y devuelve un borrador estructurado de productos para revisar y editar antes de confirmar con POST /api/product/bulk. Requiere GEMINI_API_KEY en el servidor.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExtractProductsFromImage"];
+                };
+            };
+            responses: {
+                /** @description Lista borrador de productos detectados en la imagen. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExtractProductsFromImageResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/product/options": {
         parameters: {
             query?: never;
@@ -3081,7 +3130,7 @@ export interface components {
         ApiError: {
             error: {
                 /** @enum {string} */
-                code: "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "BAD_REQUEST" | "INTERNAL_ERROR" | "INVALID_JSON" | "DB_ERROR" | "VALIDATION_ERROR";
+                code: "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "BAD_REQUEST" | "INTERNAL_ERROR" | "INVALID_JSON" | "DB_ERROR" | "VALIDATION_ERROR" | "TOO_MANY_REQUESTS" | "SERVICE_UNAVAILABLE";
                 /** @description Opcional. Campo asociado al error, cuando corresponde. */
                 field?: string;
                 /** @description Detalle de campos inválidos en errores de validación (422). */
@@ -3586,6 +3635,34 @@ export interface components {
          * @enum {string}
          */
         ExpenseSource: "CASH_REGISTER" | "OUTSIDE";
+        ExtractProductsFromImage: {
+            /** @description Imagen codificada en base64 (sin o con prefijo data URL). */
+            imageBase64: string;
+            /**
+             * @example image/jpeg
+             * @enum {string}
+             */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+        };
+        ExtractProductsFromImageResult: {
+            /** @example gemini-3.5-flash-lite */
+            model: string;
+            products: {
+                /** @example 7750182005814 */
+                barcode: string | null;
+                /** @example Bebidas */
+                categoryName: string | null;
+                /** @example 5 */
+                minStock: number;
+                /** @example Agua San Mateo 600ml */
+                name: string;
+                /**
+                 * @description Precio detectado o null si no aparece en la imagen.
+                 * @example 2.5
+                 */
+                salePrice: number | null;
+            }[];
+        };
         /** @enum {string} */
         GuardianRelation: "PARENT" | "TUTOR" | "RESPONSIBLE";
         InventoryMovement: {
