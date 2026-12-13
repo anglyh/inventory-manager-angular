@@ -1,6 +1,6 @@
 import { ProductService } from '@/features/products/services/product.service';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { BarcodeLookup, BarcodeSuggestion, ProductUpsertBody, ProductWithStock } from '@/features/products/interfaces/product.interface';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
@@ -12,10 +12,17 @@ import { CategorySelector } from '@/features/categories/components/category-sele
 import { extractApiError } from '@/api/extract-api-error';
 import { mapApiError } from '@/api/error-mapper';
 import { resolveApiError } from '@/shared/utils/api-error';
+import { MAX_MONEY, moneyValidator, trimmedRequired } from '@/shared/utils/form-validators';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { tablerScan } from '@ng-icons/tabler-icons';
 import { BarcodeScanner } from '@/features/products/components/barcode-scanner/barcode-scanner';
 import { isValidGtin } from '@/features/products/utils/gtin';
+
+const integerValidator = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value;
+  if (value === null || value === '') return null;
+  return typeof value === 'number' && Number.isInteger(value) ? null : { integer: true };
+};
 
 const SOURCE_LABEL: Record<BarcodeSuggestion['source'], string> = {
   OPEN_FOOD_FACTS: 'Open Food Facts',
@@ -55,10 +62,10 @@ export class ProductForm {
   /** Se pidió editar el producto que ya tiene el código buscado. */
   editExisting = output<string>()
   productForm = this.fb.group({
-    name: ['', [Validators.required]],
-    barcode: [''],
-    salePrice: [1, [Validators.min(0.01), Validators.required]],
-    minStock: [10, [Validators.min(0), Validators.required]],
+    name: ['', [trimmedRequired, Validators.maxLength(50)]],
+    barcode: ['', [Validators.maxLength(50)]],
+    salePrice: [1, [Validators.required, Validators.min(0.01), Validators.max(MAX_MONEY), moneyValidator]],
+    minStock: [10, [Validators.required, Validators.min(0), integerValidator]],
     categoryId: [null as string | null],
   })
 
@@ -177,7 +184,7 @@ export class ProductForm {
     const rawCategoryId = this.productInitialData()?.categoryId;
     const categoryId =
       rawCategoryId == null || String(rawCategoryId).trim() === '' ? null : String(rawCategoryId);
-    this.productForm.patchValue({
+    this.productForm.reset({
       name: this.productInitialData()?.name ?? '',
       barcode: this.productInitialData()?.barcode ?? '',
       salePrice: salePrice != null ? Number(salePrice) : 1,
@@ -188,30 +195,34 @@ export class ProductForm {
     const lookup = this.initialLookup()
     untracked(() => {
       this.barcodeError.set(null)
+      this.categoryError.set(null)
       this.lookup.set(lookup)
       this.applySuggestion(lookup)
     })
   })
 
   onSubmit() {
-    if (this.productForm.invalid) return
+    if (this.productForm.invalid) {
+      this.productForm.markAllAsTouched()
+      return
+    }
 
     const { name, barcode, salePrice, minStock, categoryId } = this.productForm.value
     if (name == null || salePrice == null || minStock == null) return
     if (Number(salePrice) <= 0) return
 
     const cleanedBarcode = (barcode ?? '').trim();
-
-    const payload: ProductUpsertBody = {
-      name,
-      salePrice,
-      minStock,
-      categoryId: categoryId ?? null,
-      ...(cleanedBarcode ? { barcode: cleanedBarcode } : {}),
-    }
-
     const id = this.productInitialData()?.id
     const isEdit = Boolean(id)
+
+    const payload: ProductUpsertBody = {
+      name: name.trim(),
+      salePrice: Number(salePrice),
+      minStock: Number(minStock),
+      categoryId: categoryId ?? null,
+      ...(isEdit ? { barcode: cleanedBarcode || null } : cleanedBarcode ? { barcode: cleanedBarcode } : {}),
+    }
+
     const request$ = id
       ? this.productService.updateProduct(id, payload)
       : this.productService.createProduct(payload)
@@ -228,11 +239,9 @@ export class ProductForm {
           )
           this.onSuccess.emit()
         },
-        error: () => {
-          this.globalNotification.show(
-            isEdit ? 'No se pudo actualizar el producto' : 'No se pudo crear el producto',
-            'error',
-          )
+        error: error => {
+          const fallback = isEdit ? 'No se pudo actualizar el producto' : 'No se pudo crear el producto';
+          this.globalNotification.show(resolveApiError(error, fallback).message, 'error')
         },
       })
   }
