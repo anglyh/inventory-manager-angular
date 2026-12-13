@@ -67,7 +67,7 @@ export class ProductForm {
     name: ['', [trimmedRequired, Validators.maxLength(50)]],
     barcode: ['', [Validators.maxLength(50)]],
     salePrice: [1, [Validators.required, Validators.min(0.01), Validators.max(MAX_MONEY), moneyValidator]],
-    minStock: [10, [Validators.required, Validators.min(0), integerValidator]],
+    minStock: [5, [Validators.required, Validators.min(0), integerValidator]],
     categoryId: [null as string | null],
   })
 
@@ -230,7 +230,7 @@ export class ProductForm {
       name: this.productInitialData()?.name ?? '',
       barcode: this.productInitialData()?.barcode ?? '',
       salePrice: salePrice != null ? Number(salePrice) : 1,
-      minStock: this.productInitialData()?.minStock ?? 10,
+      minStock: this.productInitialData()?.minStock ?? 5,
       categoryId
     })
 

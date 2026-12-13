@@ -193,11 +193,13 @@ function parseBarcode(raw: unknown): string | null {
   return str || null;
 }
 
+export const DEFAULT_MIN_STOCK = 5;
+
 function parseMinStock(raw: unknown): { value: number; valid: boolean } {
-  if (raw == null || String(raw).trim() === '') return { value: 0, valid: true };
+  if (raw == null || String(raw).trim() === '') return { value: DEFAULT_MIN_STOCK, valid: true };
   const num = typeof raw === 'number' ? raw : Number(String(raw).trim().replace(',', '.'));
   if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
-    return { value: 0, valid: false };
+    return { value: DEFAULT_MIN_STOCK, valid: false };
   }
   return { value: num, valid: true };
 }
@@ -349,8 +351,8 @@ export async function parseProductImportFile(file: File): Promise<ParsedProductI
 export function buildProductImportTemplateCsv(): string {
   const lines = [
     'nombre,precio_venta,stock_minimo,codigo_barras,categoria',
-    'Agua mineral 500ml,2.50,10,7501030300050,Bebidas',
-    'Galletas de soda,1.50,15,,Snacks',
+    'Agua mineral 500ml,2.50,5,7501030300050,Bebidas',
+    'Galletas de soda,1.50,5,,Snacks',
   ];
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }

@@ -128,7 +128,7 @@
         <span class="label-text font-medium text-base-content mb-1">Stock mínimo</span>
       </div>
       <label class="input input-bordered flex items-center gap-2">
-        <input type="number" step="1" placeholder="Ej. 10" class="grow tabular-nums" formControlName="minStock" min="0" />
+        <input type="number" step="1" placeholder="Ej. 5" class="grow tabular-nums" formControlName="minStock" min="0" />
       </label>
       @if (productForm.controls.minStock.touched && productForm.controls.minStock.invalid) {
         <small role="alert" class="mt-1 block text-error">

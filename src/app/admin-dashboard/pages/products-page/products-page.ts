@@ -140,7 +140,7 @@ export class ProductsPage {
   selectedProduct = signal<Partial<ProductWithStock>>({
     name: '',
     salePrice: '',
-    minStock: 10,
+    minStock: 5,
     categoryId: null
   });
   // productModal = viewChild<Modal>('productModal');

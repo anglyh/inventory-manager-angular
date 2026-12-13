@@ -28,7 +28,7 @@ describe('product-import-parser', () => {
       row: 3,
       name: 'Galletas de soda',
       salePrice: 1.25,
-      minStock: 0,
+      minStock: 5,
       categoryName: 'Snacks',
     });
   });
