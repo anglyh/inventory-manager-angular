@@ -3704,8 +3704,6 @@ export interface components {
          */
         ExpenseSource: "CASH_REGISTER" | "OUTSIDE";
         ExtractProductsFromImage: {
-            /** @description Opcional. Clave de Google Gemini proporcionada por el administrador cuando GEMINI_API_KEY no está configurada en el servidor. */
-            apiKey?: string;
             /** @description Imagen codificada en base64 (sin o con prefijo data URL). */
             imageBase64: string;
             /**
