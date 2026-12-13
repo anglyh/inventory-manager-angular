@@ -11,6 +11,8 @@ interface Option {
   name: string;
   /** Si viene, un código exacto también encuentra la opción (lo tipea una pistola lectora + Enter). */
   barcode?: string | null;
+  /** Códigos adicionales asociados al mismo producto. */
+  barcodes?: readonly string[];
 }
 
 const removeAccents = (text: string) => {
@@ -152,7 +154,8 @@ export class OptionSelector<T extends Option> {
 
     return allProducts.filter(product => {
       const cleanName = removeAccents(product.name)
-      return cleanName.includes(cleanQuery) || (!!product.barcode && product.barcode === code)
+      const matchesBarcode = (!!product.barcode && product.barcode === code) || Boolean(product.barcodes?.includes(code))
+      return cleanName.includes(cleanQuery) || matchesBarcode
     })
   })
 

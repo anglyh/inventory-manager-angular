@@ -1,11 +1,12 @@
 import { ProductService } from '@/features/products/services/product.service';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { BarcodeLookup, BarcodeSuggestion, ProductUpsertBody, ProductWithStock } from '@/features/products/interfaces/product.interface';
+import { BarcodeLookup, BarcodeSuggestion, ProductOption, ProductUpsertBody, ProductWithStock } from '@/features/products/interfaces/product.interface';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { finalize, of } from 'rxjs';
 
 import { Button } from 'src/app/shared/components/button/button';
+import { OptionSelector } from '@/shared/components/option-selector/option-selector';
 import { GlobalNotificationService } from 'src/app/shared/components/global-notification/global-notification.service';
 import { CategoryService } from '@/features/categories/services/category.service';
 import { CategorySelector } from '@/features/categories/components/category-selector/category-selector';
@@ -14,7 +15,7 @@ import { mapApiError } from '@/api/error-mapper';
 import { resolveApiError } from '@/shared/utils/api-error';
 import { MAX_MONEY, moneyValidator, trimmedRequired } from '@/shared/utils/form-validators';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { tablerScan } from '@ng-icons/tabler-icons';
+import { tablerPlus, tablerScan, tablerX } from '@ng-icons/tabler-icons';
 import { BarcodeScanner } from '@/features/products/components/barcode-scanner/barcode-scanner';
 import { isValidGtin } from '@/features/products/utils/gtin';
 
@@ -32,8 +33,8 @@ const SOURCE_LABEL: Record<BarcodeSuggestion['source'], string> = {
 
 @Component({
   selector: 'product-form',
-  imports: [ReactiveFormsModule, Button, CategorySelector, NgIcon, BarcodeScanner],
-  viewProviders: [provideIcons({ tablerScan })],
+  imports: [ReactiveFormsModule, Button, CategorySelector, OptionSelector, NgIcon, BarcodeScanner],
+  viewProviders: [provideIcons({ tablerPlus, tablerScan, tablerX })],
   templateUrl: './product-form.html',
 })
 export class ProductForm {
@@ -75,17 +76,82 @@ export class ProductForm {
     initialValue: this.productForm.controls.categoryId.value,
   })
 
-  // --- Código de barras: escáner, lector de mano (dígitos + Enter) y datos sugeridos ---
+  // --- Código de barras: escáner, lector de mano (dígitos + Enter), códigos múltiples y datos sugeridos ---
   private barcodeInput = viewChild<ElementRef<HTMLInputElement>>('barcodeInput')
   private nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput')
   private salePriceInput = viewChild<ElementRef<HTMLInputElement>>('salePriceInput')
   scannerOpen = signal(false)
   lookingUp = signal(false)
   barcodeError = signal<string | null>(null)
+  /** Códigos de barras ya agregados como etiquetas (chips) al producto. */
+  savedBarcodes = signal<string[]>([])
+  /** Panel para asociar un código nuevo a un producto ya existente (ej. empaque navideño). */
+  linkPanelOpen = signal(false)
+  linkTargetProduct = signal<ProductOption | null>(null)
+  linkingBarcode = signal(false)
   private lookup = signal<BarcodeLookup | null>(null)
   private barcodeValue = toSignal(this.productForm.controls.barcode.valueChanges, {
     initialValue: this.productForm.controls.barcode.value,
   })
+  currentBarcode = computed(() => (this.barcodeValue() ?? '').trim())
+
+  /** Solo carga la lista de productos si el usuario abre "Asociar a un producto existente". */
+  linkableProductsResource = rxResource({
+    params: () => (this.linkPanelOpen() ? true : undefined),
+    stream: ({ params }) => (params ? this.productService.listProductOptions() : of([] as ProductOption[])),
+  })
+  linkableProducts = computed(() => this.linkableProductsResource.value() ?? [])
+
+  /** Muestra la opción de asociar a un producto existente solo al crear con un código libre. */
+  canLinkToExisting = computed(() =>
+    !this.productInitialData()?.id
+    && Boolean(this.currentBarcode())
+    && !this.existingProduct()
+    && !this.barcodeError(),
+  )
+
+  /** Agrega el código del input a la lista de etiquetas y deja el campo listo para otro código. */
+  addCurrentBarcodeToList() {
+    const code = this.currentBarcode();
+    if (!code) return;
+    if (code.length > 50) {
+      this.barcodeError.set('Máximo 50 caracteres.');
+      return;
+    }
+    this.barcodeError.set(null);
+    if (!this.savedBarcodes().includes(code)) {
+      this.savedBarcodes.update(list => [...list, code]);
+    }
+    this.productForm.controls.barcode.setValue('');
+    this.focusBarcode();
+  }
+
+  removeSavedBarcode(code: string) {
+    this.savedBarcodes.update(list => list.filter(item => item !== code));
+  }
+
+  linkBarcodeToSelectedProduct() {
+    const code = this.currentBarcode();
+    const target = this.linkTargetProduct();
+    if (!code || !target || this.linkingBarcode()) return;
+
+    this.linkingBarcode.set(true);
+    this.productService
+      .addProductBarcode(target.id, code)
+      .pipe(finalize(() => this.linkingBarcode.set(false)))
+      .subscribe({
+        next: () => {
+          this.globalNotification.show(`Código asociado a «${target.name}»`, 'success');
+          this.onSuccess.emit();
+        },
+        error: error => {
+          this.globalNotification.show(
+            resolveApiError(error, 'No se pudo asociar el código de barras.').message,
+            'error',
+          );
+        },
+      });
+  }
 
   /** Solo vale mientras el campo conserva el código buscado. */
   visibleLookup = computed(() => {
@@ -222,20 +288,34 @@ export class ProductForm {
   }
 
   formEffect = effect(() => {
-    const salePrice = this.productInitialData()?.salePrice;
-    const rawCategoryId = this.productInitialData()?.categoryId;
+    const initial = this.productInitialData();
+    const salePrice = initial?.salePrice;
+    const rawCategoryId = initial?.categoryId;
     const categoryId =
       rawCategoryId == null || String(rawCategoryId).trim() === '' ? null : String(rawCategoryId);
+
+    // En edición: todos los códigos existentes aparecen como chips y el input queda libre para agregar otro.
+    // En creación: si vino un código escaneado, queda en el input para buscar sugerencias o asociarlo.
+    const isEdit = Boolean(initial?.id);
+    const existingList = initial?.barcodes?.length
+      ? initial.barcodes
+      : initial?.barcode
+        ? [initial.barcode]
+        : [];
+
     this.productForm.reset({
-      name: this.productInitialData()?.name ?? '',
-      barcode: this.productInitialData()?.barcode ?? '',
+      name: initial?.name ?? '',
+      barcode: isEdit ? '' : (existingList[0] ?? ''),
       salePrice: salePrice != null ? Number(salePrice) : 1,
-      minStock: this.productInitialData()?.minStock ?? 5,
+      minStock: initial?.minStock ?? 5,
       categoryId
     })
 
     const lookup = this.initialLookup()
     untracked(() => {
+      this.savedBarcodes.set(isEdit ? existingList : existingList.slice(1))
+      this.linkPanelOpen.set(false)
+      this.linkTargetProduct.set(null)
       this.barcodeError.set(null)
       this.categoryError.set(null)
       this.lookup.set(lookup)
@@ -253,7 +333,12 @@ export class ProductForm {
     if (name == null || salePrice == null || minStock == null) return
     if (Number(salePrice) <= 0) return
 
-    const cleanedBarcode = (barcode ?? '').trim();
+    const cleanedInputBarcode = (barcode ?? '').trim();
+    const allBarcodes = [...new Set([
+      ...this.savedBarcodes(),
+      ...(cleanedInputBarcode ? [cleanedInputBarcode] : []),
+    ])];
+
     const id = this.productInitialData()?.id
     const isEdit = Boolean(id)
 
@@ -262,7 +347,8 @@ export class ProductForm {
       salePrice: Number(salePrice),
       minStock: Number(minStock),
       categoryId: categoryId ?? null,
-      ...(isEdit ? { barcode: cleanedBarcode || null } : cleanedBarcode ? { barcode: cleanedBarcode } : {}),
+      barcodes: allBarcodes,
+      ...(isEdit ? { barcode: allBarcodes[0] ?? null } : allBarcodes[0] ? { barcode: allBarcodes[0] } : {}),
     }
 
     const request$ = id

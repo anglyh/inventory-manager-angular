@@ -75,6 +75,10 @@ export class ProductService {
     return this.http.put<Product>(`${baseUrl}/${id}`, product);
   }
 
+  addProductBarcode(id: string, barcode: string): Observable<ProductWithStock> {
+    return this.http.post<ProductWithStock>(`${baseUrl}/${id}/barcodes`, { barcode });
+  }
+
   deleteProduct(id: string): Observable<void> {
     return this.http.delete<void>(`${baseUrl}/${id}`);
   }

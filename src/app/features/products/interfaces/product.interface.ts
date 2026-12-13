@@ -4,6 +4,7 @@ export interface Product {
   id:           string;
   name:         string;
   barcode:      string | null;
+  barcodes?:    string[];
   salePrice:    string;
   unitCostAvg:  string;
   stock:        number;
@@ -24,6 +25,7 @@ export interface ProductUpsertBody {
   minStock: number;
   categoryId: string | null;
   barcode?: string | null;
+  barcodes?: string[];
 }
 
 /**
@@ -46,7 +48,25 @@ export interface ProductWithStock extends Product {
 export type BarcodeLookup = components['schemas']['BarcodeLookup'];
 export type BarcodeSuggestion = NonNullable<BarcodeLookup['suggestion']>;
 
-/** Orden soportado por GET /product (`sort`). */
+/** Comprueba si un producto coincide con un código de barras (principal o cualquiera adicional). */
+export function hasProductBarcode(
+  product: { barcode?: string | null; barcodes?: readonly string[] },
+  code: string,
+): boolean {
+  if (!code) return false;
+  if (product.barcode === code) return true;
+  return Boolean(product.barcodes?.includes(code));
+}
+
+/** Comprueba si algún código del producto contiene el texto de búsqueda (para filtros parciales). */
+export function includesProductBarcode(
+  product: { barcode?: string | null; barcodes?: readonly string[] },
+  queryLower: string,
+): boolean {
+  if (!queryLower) return false;
+  if ((product.barcode ?? '').toLowerCase().includes(queryLower)) return true;
+  return Boolean(product.barcodes?.some(code => code.toLowerCase().includes(queryLower)));
+}
 export type ProductSort =
   | 'price_asc'
   | 'price_desc'

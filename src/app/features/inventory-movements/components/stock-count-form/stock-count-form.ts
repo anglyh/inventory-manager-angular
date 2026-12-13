@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { tablerAlertCircle, tablerHistory, tablerPackage, tablerSearch } from '@ng-icons/tabler-icons';
 import { Button } from '@/shared/components/button/button';
-import type { ProductOption } from '@/features/products/interfaces/product.interface';
+import { includesProductBarcode, type ProductOption } from '@/features/products/interfaces/product.interface';
 import type { StockCountRequest } from '../../interfaces/other-movement-request.interface';
 import { controlError, countValidator, normalizeProductSearch, trimmedRequired } from '../../shared/movement-form-utils';
 
@@ -77,7 +77,7 @@ export class StockCountForm {
       if (onlyDifference && !differences.get(product.id)) return false;
       if (!query) return true;
       return normalizeProductSearch(product.name).includes(query)
-        || (product.barcode ?? '').toLowerCase().includes(query);
+        || includesProductBarcode(product, query);
     });
   });
 

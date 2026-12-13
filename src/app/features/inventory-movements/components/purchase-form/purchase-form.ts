@@ -10,7 +10,7 @@ import { GlobalNotificationService } from '@/shared/components/global-notificati
 import { BarcodeScanner } from '@/features/products/components/barcode-scanner/barcode-scanner';
 import { OptionSelector } from '@/shared/components/option-selector/option-selector';
 import { injectRowFlash } from '@/shared/utils/row-flash';
-import type { ProductOption } from '@/features/products/interfaces/product.interface';
+import { hasProductBarcode, type ProductOption } from '@/features/products/interfaces/product.interface';
 import type { Supplier } from '@/features/suppliers/interfaces/supplier.interface';
 import { SupplierSelector } from '@/features/suppliers/components/supplier-selector/supplier-selector';
 import type { CreatePurchaseRequest } from '../../interfaces/purchase.interface';
@@ -129,7 +129,7 @@ export class PurchaseForm {
 
   /** Código leído con la cámara. Los productos nuevos se registran en Productos, no desde la compra. */
   addByBarcode(code: string) {
-    const product = this.products().find(option => option.barcode === code);
+    const product = this.products().find(option => hasProductBarcode(option, code));
     if (!product) {
       this.notificationService.show(`No tienes un producto con el código ${code}. Regístralo en Productos.`, 'error');
       return;

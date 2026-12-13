@@ -3,7 +3,7 @@ import { ProductPicker } from "@/features/products/components/product-picker/pro
 import { ProductService } from '@/features/products/services/product.service';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { SaleDetail } from "src/app/features/inventory-movements/components/sale-detail/sale-detail";
-import { ProductOption } from 'src/app/features/products/interfaces/product.interface';
+import { hasProductBarcode, ProductOption } from 'src/app/features/products/interfaces/product.interface';
 import type { CreateSaleRequest, SaleCartItem } from '@/features/inventory-movements/interfaces/sale.interface';
 import { InventoryMovementService } from '@/features/inventory-movements/services/inventory-movement.service';
 import type { PaymentMethod } from '@/features/inventory-movements/interfaces/inventory-movement.interface';
@@ -99,7 +99,7 @@ export class SalesPage {
     const categoryId = this.activeCategoryId();
 
     return products.filter(product =>
-      (product.name.toLocaleLowerCase().includes(term) || product.barcode === term) &&
+      (product.name.toLocaleLowerCase().includes(term) || hasProductBarcode(product, term)) &&
       (categoryId === null || product.categoryId === categoryId)
     )
   })
@@ -172,9 +172,9 @@ export class SalesPage {
     this.notificationService.show(result.message, result.ok ? undefined : 'error');
   }
 
-  /** Busca el código entre todos los productos, sin el filtro de categoría, y suma una unidad. */
+  /** Busca el código entre todos los productos (principal o adicional), sin el filtro de categoría, y suma una unidad. */
   private addBarcodeToCart(code: string): { ok: boolean; message: string } {
-    const product = (this.productsResource.value() ?? []).find(option => option.barcode === code);
+    const product = (this.productsResource.value() ?? []).find(option => hasProductBarcode(option, code));
     if (!product) return { ok: false, message: `No tienes un producto con el código ${code}` };
     const inCart = this.selectedProducts().find(item => item.productId === product.id)?.quantity ?? 0;
     if (inCart >= product.stock) return { ok: false, message: `No queda stock de ${product.name}` };

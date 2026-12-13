@@ -93,7 +93,15 @@
                   <!-- En el celular el nombre usa hasta dos líneas; desde sm, una con "…". -->
                   <span class="line-clamp-2 font-medium sm:line-clamp-none sm:truncate">{{ product.name }}</span>
                   @if (product.barcode) {
-                    <small class="hidden truncate text-neutral sm:block">{{ product.barcode }}</small>
+                    <small
+                      class="hidden truncate text-neutral sm:block"
+                      [title]="(product.barcodes?.length ?? 0) > 1 ? product.barcodes!.join(', ') : product.barcode"
+                    >
+                      {{ product.barcode }}
+                      @if ((product.barcodes?.length ?? 0) > 1) {
+                        <span>(+{{ product.barcodes!.length - 1 }})</span>
+                      }
+                    </small>
                   }
                   <!-- Celular: precio y stock bajo el nombre, en lugar de sus columnas. -->
                   <small class="flex flex-wrap gap-x-2 text-neutral sm:hidden">

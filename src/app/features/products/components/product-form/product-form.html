@@ -7,20 +7,40 @@
   (ngSubmit)="onSubmit()"
   [formGroup]="productForm"
 >
-  <!-- Código de barras al inicio: escanear o escribirlo autocompleta el nombre y detecta duplicados. -->
+  <!-- Código de barras al inicio: soporta múltiples códigos (ej. empaques temporales) y autocompleta el nombre. -->
   <div class="form-control w-full">
     <label class="label" for="product-barcode">
       <span class="label-text font-medium text-base-content mb-1">
-        Código de barras <span class="font-normal text-neutral">(opcional)</span>
+        {{ savedBarcodes().length > 0 ? 'Códigos de barras' : 'Código de barras' }}
+        <span class="font-normal text-neutral">(opcional)</span>
       </span>
     </label>
+
+    @if (savedBarcodes().length > 0) {
+      <div class="mb-2 flex flex-wrap gap-1.5">
+        @for (code of savedBarcodes(); track code) {
+          <span class="inline-flex items-center gap-1 rounded-field bg-base-200 px-2.5 py-1 text-caption tabular-nums text-base-content">
+            {{ code }}
+            <button
+              type="button"
+              class="cursor-pointer text-neutral hover:text-error"
+              [attr.aria-label]="'Quitar código ' + code"
+              (click)="removeSavedBarcode(code)"
+            >
+              <ng-icon name="tablerX" size="14" aria-hidden="true" />
+            </button>
+          </span>
+        }
+      </div>
+    }
+
     <div class="flex items-center gap-2">
       <label class="input input-bordered flex w-full items-center gap-2">
         <input
           #barcodeInput
           id="product-barcode"
           type="text"
-          placeholder="Ej. 7501030300050"
+          [placeholder]="savedBarcodes().length > 0 ? 'Agregar otro código (ej. empaque navideño)' : 'Ej. 7501030300050'"
           class="grow tabular-nums"
           formControlName="barcode"
           inputmode="numeric"
@@ -31,7 +51,18 @@
           <span class="loading loading-spinner text-neutral" aria-label="Buscando el código"></span>
         }
       </label>
-      <app-button variant="outline" customClass="btn-circle" ariaLabel="Escanear código" (click)="scannerOpen.set(true)">
+      @if (currentBarcode()) {
+        <app-button
+          type="button"
+          variant="outline"
+          customClass="btn-circle"
+          ariaLabel="Agregar código a la lista"
+          (click)="addCurrentBarcodeToList()"
+        >
+          <ng-icon name="tablerPlus" size="18" aria-hidden="true" />
+        </app-button>
+      }
+      <app-button type="button" variant="outline" customClass="btn-circle" ariaLabel="Escanear código" (click)="scannerOpen.set(true)">
         <ng-icon name="tablerScan" size="18" aria-hidden="true" />
       </app-button>
     </div>
@@ -47,7 +78,59 @@
     } @else if (notFound()) {
       <small class="mt-1 block text-neutral">No encontramos datos para este código; complétalo a mano.</small>
     } @else {
-      <small class="mt-1 block text-neutral">Escanéalo o escríbelo y presiona Enter.</small>
+      <small class="mt-1 block text-neutral">
+        {{ savedBarcodes().length > 0 ? 'Puedes escanear o escribir otro código y pulsar + o Guardar.' : 'Escanéalo o escríbelo y presiona Enter.' }}
+      </small>
+    }
+
+    @if (canLinkToExisting()) {
+      <div class="mt-2">
+        @if (!linkPanelOpen()) {
+          <small class="block text-neutral">
+            ¿Es otro empaque de un producto que ya tienes?
+            <button
+              type="button"
+              class="cursor-pointer text-base-content underline underline-offset-2"
+              (click)="linkPanelOpen.set(true)"
+            >
+              Asociar a un producto existente
+            </button>
+          </small>
+        } @else {
+          <div class="flex flex-col gap-2 rounded-field bg-base-200/60 p-3">
+            <div class="flex items-center justify-between gap-2">
+              <small class="font-medium text-base-content">Asociar {{ currentBarcode() }} a un producto existente</small>
+              <button
+                type="button"
+                class="cursor-pointer text-neutral underline underline-offset-2"
+                (click)="linkPanelOpen.set(false); linkTargetProduct.set(null)"
+              >
+                <small>Cancelar</small>
+              </button>
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <app-option-selector
+                class="min-w-0 flex-1"
+                controlId="link-existing-product"
+                placeholder="Buscar producto existente..."
+                [items]="linkableProducts()"
+                [selectedName]="linkTargetProduct()?.name ?? ''"
+                (selectedOption)="linkTargetProduct.set($event)"
+                (selectionCleared)="linkTargetProduct.set(null)"
+              />
+              <app-button
+                type="button"
+                variant="primary"
+                [loading]="linkingBarcode()"
+                [disabled]="!linkTargetProduct() || linkingBarcode()"
+                (click)="linkBarcodeToSelectedProduct()"
+              >
+                Asociar
+              </app-button>
+            </div>
+          </div>
+        }
+      </div>
     }
   </div>
 
