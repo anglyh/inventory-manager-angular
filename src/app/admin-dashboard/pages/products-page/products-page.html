@@ -31,8 +31,17 @@
       </div>
 
       @if (isAdmin()) {
-        <!-- En el celular comparten fila: escanear queda solo con el ícono y "Nuevo producto" ocupa el resto. -->
+        <!-- En el celular comparten fila: importar y escanear quedan solo con ícono y "Nuevo producto" ocupa el resto. -->
         <div class="flex items-center gap-2">
+          <app-button
+            variant="outline"
+            customClass="max-sm:btn-circle"
+            ariaLabel="Importar desde CSV o Excel"
+            (click)="openImportModal()"
+          >
+            <ng-icon name="tablerUpload" size="18" aria-hidden="true" />
+            <span class="hidden sm:inline">Importar</span>
+          </app-button>
           <app-button
             variant="outline"
             customClass="max-sm:btn-circle"
@@ -96,8 +105,21 @@
     [productInitialData]="selectedProduct()"
     [initialLookup]="initialLookup()"
     (editExisting)="editProduct($event)"
-    (onSuccess)="closeModal(); productResource.reload()"
+    (onSuccess)="closeModal(); reloadCatalog()"
     (onCancel)="closeModal()"
+  />
+</app-modal>
+
+<!-- product-import-modal -->
+<app-modal
+  boxClass="max-w-3xl"
+  label="Importar productos desde CSV o Excel"
+  [isOpen]="isImportModalOpen()"
+  (closed)="closeImportModal()"
+>
+  <product-import-modal
+    (imported)="reloadCatalog()"
+    (closed)="closeImportModal()"
   />
 </app-modal>
 

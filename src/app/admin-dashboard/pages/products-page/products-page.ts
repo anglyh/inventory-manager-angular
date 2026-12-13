@@ -1,15 +1,16 @@
 import { finalize, map } from 'rxjs';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from "@ng-icons/core";
-import { tablerAlertTriangle, tablerChevronDown, tablerPlus, tablerScan, tablerX } from '@ng-icons/tabler-icons';
+import { tablerAlertTriangle, tablerChevronDown, tablerPlus, tablerScan, tablerUpload, tablerX } from '@ng-icons/tabler-icons';
 import { AuthService } from '@/auth/services/auth.service';
 
 import { CategoryMultiselectFilter, NO_CATEGORY } from '@/features/categories/components/category-multiselect-filter/category-multiselect-filter';
 import { CategoryService } from '@/features/categories/services/category.service';
 import { Category } from '@/features/categories/interfaces/category.interface';
 import { ProductForm } from "@/features/products/components/product-form/product-form";
+import { ProductImportModal } from '@/features/products/components/product-import-modal/product-import-modal';
 import { ProductTable } from '@/features/products/components/product-table/product-table';
 import { BarcodeLookup, ProductWithStock } from '@/features/products/interfaces/product.interface';
 import { BarcodeScanner } from '@/features/products/components/barcode-scanner/barcode-scanner';
@@ -26,8 +27,8 @@ import { PRODUCTS_TABS } from '@/admin-dashboard/module-tabs';
 
 @Component({
   selector: 'app-products-page',
-  imports: [ProductTable, Pagination, ProductForm, Modal, SearchProduct, NgIcon, CategoryMultiselectFilter, ModuleTabs, Button, BarcodeScanner],
-  viewProviders: [provideIcons({ tablerAlertTriangle, tablerPlus, tablerChevronDown, tablerScan, tablerX })],
+  imports: [ProductTable, Pagination, ProductForm, ProductImportModal, Modal, SearchProduct, NgIcon, CategoryMultiselectFilter, ModuleTabs, Button, BarcodeScanner],
+  viewProviders: [provideIcons({ tablerAlertTriangle, tablerPlus, tablerChevronDown, tablerScan, tablerUpload, tablerX })],
   templateUrl: './products-page.html',
 })
 export class ProductsPage {
@@ -41,6 +42,8 @@ export class ProductsPage {
   private notification = inject(GlobalNotificationService)
 
   isModalOpen = signal(false);
+  isImportModalOpen = signal(false);
+  importModal = viewChild(ProductImportModal);
   /** Búsqueda por código que abre el formulario (escaneo); el formulario completa los campos vacíos. */
   initialLookup = signal<BarcodeLookup | null>(null);
   scannerOpen = signal(false);
@@ -144,6 +147,20 @@ export class ProductsPage {
 
   closeModal() {
     this.isModalOpen.set(false)
+  }
+
+  openImportModal() {
+    this.importModal()?.reset();
+    this.isImportModalOpen.set(true);
+  }
+
+  closeImportModal() {
+    this.isImportModalOpen.set(false);
+  }
+
+  reloadCatalog() {
+    this.productResource.reload();
+    this.categoriesResource.reload();
   }
 
   onCategoryChange(ids: string[]) {

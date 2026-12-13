@@ -4,34 +4,26 @@
  */
 
 export interface paths {
-    "/api/auth/register": {
+    "/api/auth/check-status": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /** Registrar un nuevo usuario */
-        post: {
+        /** Verificar el estado de autenticación del usuario actual */
+        get: {
             parameters: {
                 query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RegisterUser"];
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Usuario creado; retorna access token y usuario, y abre la sesión con la cookie del refresh token. */
-                201: {
+                /** @description Sesión vigente; retorna el access token enviado y el usuario. */
+                200: {
                     headers: {
-                        /** @description Cookie HttpOnly `refreshToken` con el refresh token nuevo (vence a los 7 días, nunca después del límite de 30 días de la sesión). */
-                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -39,13 +31,13 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                403: components["responses"]["Forbidden"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["ValidationError"];
+                401: components["responses"]["Unauthorized"];
                 500: components["responses"]["InternalError"];
                 503: components["responses"]["DatabaseUnavailable"];
             };
         };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -99,15 +91,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/check-status": {
+    "/api/auth/logout": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Verificar el estado de autenticación del usuario actual */
-        get: {
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar la sesión actual
+         * @description Revoca la sesión de la cookie `refreshToken` (todos sus tokens rotados) y borra la cookie. Es idempotente: responde 204 aunque no haya cookie o la sesión ya no exista.
+         */
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -116,23 +113,19 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Sesión vigente; retorna el access token enviado y el usuario. */
-                200: {
+                /** @description Sesión cerrada, sin cuerpo. */
+                204: {
                     headers: {
+                        /** @description Borra la cookie `refreshToken`. */
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["AuthResponse"];
-                    };
+                    content?: never;
                 };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
                 500: components["responses"]["InternalError"];
                 503: components["responses"]["DatabaseUnavailable"];
             };
         };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -183,7 +176,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/logout": {
+    "/api/auth/register": {
         parameters: {
             query?: never;
             header?: never;
@@ -192,10 +185,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Cerrar la sesión actual
-         * @description Revoca la sesión de la cookie `refreshToken` (todos sus tokens rotados) y borra la cookie. Es idempotente: responde 204 aunque no haya cookie o la sesión ya no exista.
-         */
+        /** Registrar un nuevo usuario */
         post: {
             parameters: {
                 query?: never;
@@ -203,21 +193,80 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegisterUser"];
+                };
+            };
             responses: {
-                /** @description Sesión cerrada, sin cuerpo. */
-                204: {
+                /** @description Usuario creado; retorna access token y usuario, y abre la sesión con la cookie del refresh token. */
+                201: {
                     headers: {
-                        /** @description Borra la cookie `refreshToken`. */
+                        /** @description Cookie HttpOnly `refreshToken` con el refresh token nuevo (vence a los 7 días, nunca después del límite de 30 días de la sesión). */
                         "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["AuthResponse"];
+                    };
                 };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["ValidationError"];
                 500: components["responses"]["InternalError"];
                 503: components["responses"]["DatabaseUnavailable"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de cajas
+         * @description Orden descendente por apertura e id. Usa page (predeterminado 1) y limit (predeterminado 12, máximo 100); conserva el filtro status entre páginas. El summary depende del rol autenticado; expectedCash solo se entrega a ADMIN.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    limit?: number;
+                    status?: "OPEN" | "CLOSED";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Página de cajas de la tienda. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashRegisterPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["CashRegisterQueryValidation"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -360,55 +409,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/cash-register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Historial de cajas
-         * @description Orden descendente por apertura e id. Usa page (predeterminado 1) y limit (predeterminado 12, máximo 100); conserva el filtro status entre páginas. El summary depende del rol autenticado; expectedCash solo se entrega a ADMIN.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    page?: number;
-                    limit?: number;
-                    status?: "OPEN" | "CLOSED";
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Página de cajas de la tienda. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["CashRegisterPage"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                422: components["responses"]["CashRegisterQueryValidation"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/cash-register/{id}": {
         parameters: {
             query?: never;
@@ -451,6 +451,56 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash-register/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar caja con el efectivo contado
+         * @description Pausar ventas y movimientos mientras se cuenta. Si hay diferencia, notes debe explicar el motivo. El servidor calcula y conserva el arqueo definitivo; no se permite reabrir.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CloseCashRegister"];
+                };
+            };
+            responses: {
+                /** @description Caja cerrada. Consultar GET /api/cash-register/{id} para ver el arqueo. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["CashRegisterNotFound"];
+                409: components["responses"]["CashRegisterClosed"];
+                422: components["responses"]["CashRegisterClosingValidation"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -532,56 +582,6 @@ export interface paths {
                 404: components["responses"]["CashRegisterNotFound"];
                 409: components["responses"]["CashMovementConflict"];
                 422: components["responses"]["CashMovementValidation"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/cash-register/{id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cerrar caja con el efectivo contado
-         * @description Pausar ventas y movimientos mientras se cuenta. Si hay diferencia, notes debe explicar el motivo. El servidor calcula y conserva el arqueo definitivo; no se permite reabrir.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CloseCashRegister"];
-                };
-            };
-            responses: {
-                /** @description Caja cerrada. Consultar GET /api/cash-register/{id} para ver el arqueo. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                404: components["responses"]["CashRegisterNotFound"];
-                409: components["responses"]["CashRegisterClosed"];
-                422: components["responses"]["CashRegisterClosingValidation"];
                 500: components["responses"]["InternalError"];
                 503: components["responses"]["DatabaseUnavailable"];
             };
@@ -740,6 +740,96 @@ export interface paths {
                 503: components["responses"]["DatabaseUnavailable"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar gastos
+         * @description Ordenados por día (más recientes primero). `from`/`to` se comparan con el día Lima del gasto, como la serie diaria del reporte.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Inicio del rango (inclusive), ISO con zona horaria. Se compara con el día Lima del gasto. */
+                    from?: string | null;
+                    /** @description Fin del rango (exclusivo), ISO con zona horaria. */
+                    to?: string | null;
+                    categoryId?: string;
+                    /** @description LODGING: costo del hospedaje (resta del resultado del hospedaje). GENERAL: gasto compartido (resta de la ganancia neta). */
+                    group?: components["schemas"]["ExpenseGroup"];
+                    page?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Página de gastos con el total del filtro. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExpensePage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        put?: never;
+        /**
+         * Registrar gasto
+         * @description Con source = CASH_REGISTER registra además un retiro (CASH_OUT) en la caja abierta, en la misma transacción. Sin caja abierta, con efectivo insuficiente o con la categoría desactivada responde 409.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateExpense"];
+                };
+            };
+            responses: {
+                /** @description Gasto registrado. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Expense"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["OperationConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -909,96 +999,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/expense": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Listar gastos
-         * @description Ordenados por día (más recientes primero). `from`/`to` se comparan con el día Lima del gasto, como la serie diaria del reporte.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Inicio del rango (inclusive), ISO con zona horaria. Se compara con el día Lima del gasto. */
-                    from?: string | null;
-                    /** @description Fin del rango (exclusivo), ISO con zona horaria. */
-                    to?: string | null;
-                    categoryId?: string;
-                    /** @description LODGING: costo del hospedaje (resta del resultado del hospedaje). GENERAL: gasto compartido (resta de la ganancia neta). */
-                    group?: components["schemas"]["ExpenseGroup"];
-                    page?: number;
-                    limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Página de gastos con el total del filtro. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ExpensePage"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        put?: never;
-        /**
-         * Registrar gasto
-         * @description Con source = CASH_REGISTER registra además un retiro (CASH_OUT) en la caja abierta, en la misma transacción. Sin caja abierta, con efectivo insuficiente o con la categoría desactivada responde 409.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateExpense"];
-                };
-            };
-            responses: {
-                /** @description Gasto registrado. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Expense"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["OperationConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/expense/{id}": {
         parameters: {
             query?: never;
@@ -1046,332 +1046,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/inventory-movement/sales": {
+    "/api/guest": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Registrar venta (OUT)
-         * @description El servicio asigna SALE y OUT. Toda venta, incluso por Yape, requiere caja abierta. Si se omite cashRegisterId se utiliza la caja abierta de la tienda. No enviar reason ni movementType.
+         * Buscar huésped por documento
+         * @description Para autocompletar el check-in de un huésped que ya vino. Devuelve null si no existe.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateSale"];
-                };
-            };
-            responses: {
-                /** @description Venta registrada. Sin cuerpo de respuesta; consultar el historial para obtener el detalle. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["SaleConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inventory-movement/purchases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Registrar compra (IN)
-         * @description El servicio asigna PURCHASE e IN. No enviar reason ni movementType.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreatePurchase"];
-                };
-            };
-            responses: {
-                /** @description Compra registrada. Sin cuerpo de respuesta; consultar el historial para obtener el detalle. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["InventoryEntryConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inventory-movement/losses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Registrar merma o pérdida (OUT)
-         * @description No enviar precio por item: el costo se toma del costo promedio vigente del producto.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateLoss"];
-                };
-            };
-            responses: {
-                /** @description Pérdida registrada. Sin cuerpo de respuesta. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["InventoryExitConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inventory-movement/initial-loads": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Carga inicial (IN)
-         * @description El servicio asigna INITIAL_LOAD e IN. Solo admite productos sin movimientos previos, incluso anulados. unitPrice representa el costo inicial por unidad. No afecta caja.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateInitialLoad"];
-                };
-            };
-            responses: {
-                /** @description Carga inicial registrada. Sin cuerpo de respuesta. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["InventoryEntryConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inventory-movement/stock-counts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Registrar conteo físico y calcular diferencias
-         * @description Enviar las cantidades contadas, no diferencias. Pausar movimientos mientras se cuenta. El servidor bloquea los productos y registra hasta dos movimientos: sobrantes IN y faltantes OUT, en una transacción. 409 si todo coincide; no registra movimientos vacíos. No afecta caja.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["StockCount"];
-                };
-            };
-            responses: {
-                /** @description Conteo aplicado, sin cuerpo. Actualizar productos e historial. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["OperationConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inventory-movement/{id}/void": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Anular un movimiento registrado por error
-         * @description Exige motivo. Rechaza movimientos ya anulados o con movimientos completados posteriores de alguno de sus productos. Las ventas requieren su caja original abierta; las CASH requieren efectivo suficiente para revertir el importe. Las entradas restauran el costo anterior guardado y no pueden dejar stock negativo. No es una devolución parcial ni permite cambiar cierres históricos. No registre otro retiro por la misma reversión de venta.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["VoidMovement"];
-                };
-            };
-            responses: {
-                /** @description Movimiento anulado, sin cuerpo. Actualizar inventario, reportes y caja si corresponde. */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["OperationConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/inventory-movement/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Consultar detalle de movimiento completado o anulado */
         get: {
             parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
+                query: {
+                    documentType: components["schemas"]["DocumentType"];
+                    documentNumber: string;
                 };
+                header?: never;
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Movimiento de la tienda con sus artículos. */
+                /** @description Huésped o null. */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["InventoryMovement"];
+                        "application/json": components["schemas"]["NullableGuest"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["OperationConflict"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["InternalError"];
                 503: components["responses"]["DatabaseUnavailable"];
@@ -1447,6 +1155,345 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory-movement/initial-loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Carga inicial (IN)
+         * @description El servicio asigna INITIAL_LOAD e IN. Solo admite productos sin movimientos previos, incluso anulados. unitPrice representa el costo inicial por unidad. No afecta caja.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateInitialLoad"];
+                };
+            };
+            responses: {
+                /** @description Carga inicial registrada. Sin cuerpo de respuesta. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["InventoryEntryConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory-movement/losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar merma o pérdida (OUT)
+         * @description No enviar precio por item: el costo se toma del costo promedio vigente del producto.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateLoss"];
+                };
+            };
+            responses: {
+                /** @description Pérdida registrada. Sin cuerpo de respuesta. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["InventoryExitConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory-movement/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar compra (IN)
+         * @description El servicio asigna PURCHASE e IN. No enviar reason ni movementType.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreatePurchase"];
+                };
+            };
+            responses: {
+                /** @description Compra registrada. Sin cuerpo de respuesta; consultar el historial para obtener el detalle. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["InventoryEntryConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory-movement/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar venta (OUT)
+         * @description El servicio asigna SALE y OUT. Toda venta, incluso por Yape, requiere caja abierta. Si se omite cashRegisterId se utiliza la caja abierta de la tienda. No enviar reason ni movementType.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSale"];
+                };
+            };
+            responses: {
+                /** @description Venta registrada. Sin cuerpo de respuesta; consultar el historial para obtener el detalle. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["SaleConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory-movement/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar conteo físico y calcular diferencias
+         * @description Enviar las cantidades contadas, no diferencias. Pausar movimientos mientras se cuenta. El servidor bloquea los productos y registra hasta dos movimientos: sobrantes IN y faltantes OUT, en una transacción. 409 si todo coincide; no registra movimientos vacíos. No afecta caja.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            responses: {
+                /** @description Conteo aplicado, sin cuerpo. Actualizar productos e historial. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["OperationConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory-movement/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar detalle de movimiento completado o anulado */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Movimiento de la tienda con sus artículos. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryMovement"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["OperationConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory-movement/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anular un movimiento registrado por error
+         * @description Exige motivo. Rechaza movimientos ya anulados o con movimientos completados posteriores de alguno de sus productos. Las ventas requieren su caja original abierta; las CASH requieren efectivo suficiente para revertir el importe. Las entradas restauran el costo anterior guardado y no pueden dejar stock negativo. No es una devolución parcial ni permite cambiar cierres históricos. No registre otro retiro por la misma reversión de venta.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidMovement"];
+                };
+            };
+            responses: {
+                /** @description Movimiento anulado, sin cuerpo. Actualizar inventario, reportes y caja si corresponde. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["OperationConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1536,6 +1583,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/product/barcode-lookup/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar datos de un producto por código de barras
+         * @description Primero busca un producto de la tienda con ese código. Si no existe, consulta Open Food Facts, Open Products Facts y Open Beauty Facts (con caché en memoria y un máximo de 15 consultas externas por minuto) y devuelve datos sugeridos para registrar el producto. Un código con dígito verificador inválido devuelve 400.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /**
+                     * @description Código de barras GTIN (EAN-8, UPC-A, EAN-13 o GTIN-14) con dígito verificador válido
+                     * @example 7750182005814
+                     */
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Producto existente, datos sugeridos o ninguno de los dos. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BarcodeLookup"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importar múltiples productos en lote
+         * @description Crea hasta 500 productos en una transacción (pensado para importación desde CSV o Excel). Omite duplicados por nombre o código de barras reportando el motivo por fila y, si createMissingCategories es true, crea automáticamente las categorías indicadas por nombre que aún no existan en la tienda.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BulkCreateProducts"];
+                };
+            };
+            responses: {
+                /** @description Resumen de la importación con detalle por fila. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BulkCreateProductsResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/product/options": {
         parameters: {
             query?: never;
@@ -1563,6 +1709,55 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ProductOption"][];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product/search/by-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar productos por nombre
+         * @description Retorna una lista de productos cuyo nombre coincide parcialmente con el término de búsqueda (insensible a mayúsculas y acentos)
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /**
+                     * @description Término de búsqueda parcial por nombre de producto
+                     * @example agua
+                     */
+                    searchTerm?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Productos encontrados. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductSearchItem"][];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -1689,105 +1884,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/product/search/by-name": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Buscar productos por nombre
-         * @description Retorna una lista de productos cuyo nombre coincide parcialmente con el término de búsqueda (insensible a mayúsculas y acentos)
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /**
-                     * @description Término de búsqueda parcial por nombre de producto
-                     * @example agua
-                     */
-                    searchTerm?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Productos encontrados. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ProductSearchItem"][];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/product/barcode-lookup/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Buscar datos de un producto por código de barras
-         * @description Primero busca un producto de la tienda con ese código. Si no existe, consulta Open Food Facts, Open Products Facts y Open Beauty Facts (con caché en memoria y un máximo de 15 consultas externas por minuto) y devuelve datos sugeridos para registrar el producto. Un código con dígito verificador inválido devuelve 400.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /**
-                     * @description Código de barras GTIN (EAN-8, UPC-A, EAN-13 o GTIN-14) con dígito verificador válido
-                     * @example 7750182005814
-                     */
-                    code: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Producto existente, datos sugeridos o ninguno de los dos. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BarcodeLookup"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/report/overview": {
         parameters: {
             query?: never;
@@ -1834,6 +1930,81 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/room": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tablero de habitaciones
+         * @description Todas las habitaciones (también las desactivadas) ordenadas por piso y número, con su tipo, estado calculado y la estadía activa resumida.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Habitaciones con su estado. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Room"][];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        put?: never;
+        /** Crear habitación */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateRoom"];
+                };
+            };
+            responses: {
+                /** @description Habitación creada. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Room"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["OperationConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1999,81 +2170,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/room": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Tablero de habitaciones
-         * @description Todas las habitaciones (también las desactivadas) ordenadas por piso y número, con su tipo, estado calculado y la estadía activa resumida.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Habitaciones con su estado. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Room"][];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        put?: never;
-        /** Crear habitación */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateRoom"];
-                };
-            };
-            responses: {
-                /** @description Habitación creada. */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Room"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["OperationConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/room/{id}": {
         parameters: {
             query?: never;
@@ -2199,53 +2295,6 @@ export interface paths {
                 503: components["responses"]["DatabaseUnavailable"];
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/guest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Buscar huésped por documento
-         * @description Para autocompletar el check-in de un huésped que ya vino. Devuelve null si no existe.
-         */
-        get: {
-            parameters: {
-                query: {
-                    documentType: components["schemas"]["DocumentType"];
-                    documentNumber: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Huésped o null. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["NullableGuest"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2439,6 +2488,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stay/{id}/check-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check-out
+         * @description En una transacción: agrega el adicional por horas (sugerido por el servidor; extraAmount lo reemplaza y 0 lo condona), cobra el pago opcional y cierra solo si el saldo queda en 0. La habitación pasa a limpieza.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckOut"];
+                };
+            };
+            responses: {
+                /** @description Estadía cerrada. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StayDetail"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["StayConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stay/{id}/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Marcar reporte a Migraciones
+         * @description reported = true guarda la fecha del reporte (se conserva la primera); false la borra.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StayMigrations"];
+                };
+            };
+            responses: {
+                /** @description Estadía actualizada. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StayDetail"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        trace?: never;
+    };
     "/api/stay/{id}/payment": {
         parameters: {
             query?: never;
@@ -2543,184 +2695,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/stay/{id}/check-out": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check-out
-         * @description En una transacción: agrega el adicional por horas (sugerido por el servidor; extraAmount lo reemplaza y 0 lo condona), cobra el pago opcional y cierra solo si el saldo queda en 0. La habitación pasa a limpieza.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CheckOut"];
-                };
-            };
-            responses: {
-                /** @description Estadía cerrada. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StayDetail"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["StayConflict"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stay/{id}/migrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Marcar reporte a Migraciones
-         * @description reported = true guarda la fecha del reporte (se conserva la primera); false la borra.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["StayMigrations"];
-                };
-            };
-            responses: {
-                /** @description Estadía actualizada. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StayDetail"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                404: components["responses"]["NotFound"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/store/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Consultar ajustes del hostal
-         * @description Hora de salida de las estadías por noche y tolerancia antes de sugerir horas adicionales.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Ajustes actuales. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StoreSettings"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                404: components["responses"]["NotFound"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Editar ajustes del hostal */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["UpdateStoreSettings"];
-                };
-            };
-            responses: {
-                /** @description Ajustes actualizados. */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StoreSettings"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                422: components["responses"]["ValidationError"];
-                500: components["responses"]["InternalError"];
-                503: components["responses"]["DatabaseUnavailable"];
-            };
-        };
         trace?: never;
     };
     "/api/store-user": {
@@ -2856,6 +2830,81 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 409: components["responses"]["OperationConflict"];
+                422: components["responses"]["ValidationError"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/store/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar ajustes del hostal
+         * @description Hora de salida de las estadías por noche y tolerancia antes de sugerir horas adicionales.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ajustes actuales. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoreSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                500: components["responses"]["InternalError"];
+                503: components["responses"]["DatabaseUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Editar ajustes del hostal */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateStoreSettings"];
+                };
+            };
+            responses: {
+                /** @description Ajustes actualizados. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoreSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
                 422: components["responses"]["ValidationError"];
                 500: components["responses"]["InternalError"];
                 503: components["responses"]["DatabaseUnavailable"];
@@ -3025,12 +3074,9 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         ApiError: {
-            /** @enum {boolean} */
-            success: false;
             error: {
                 /** @enum {string} */
                 code: "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "BAD_REQUEST" | "INTERNAL_ERROR" | "INVALID_JSON" | "DB_ERROR" | "VALIDATION_ERROR";
-                message: string;
                 /** @description Opcional. Campo asociado al error, cuando corresponde. */
                 field?: string;
                 /** @description Detalle de campos inválidos en errores de validación (422). */
@@ -3038,563 +3084,15 @@ export interface components {
                     field: string;
                     message: string;
                 }[];
+                message: string;
             };
+            /** @enum {boolean} */
+            success: false;
         };
         AuthResponse: {
             /** @description JWT de acceso de corta duración (15 minutos). Enviar como `Authorization: Bearer`. */
             accessToken: string;
             user: components["schemas"]["SessionUser"];
-        };
-        SessionUser: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** Format: email */
-            email: string;
-            /** @enum {string} */
-            role: "ADMIN" | "GUEST";
-        };
-        RegisterUser: {
-            /** @example Juan Pérez */
-            name: string;
-            /**
-             * Format: email
-             * @example juan@example.com
-             */
-            email: string;
-            /** @example Secret1234567 */
-            password: string;
-        };
-        Login: {
-            /**
-             * Format: email
-             * @example juan@example.com
-             */
-            email: string;
-            /** @example Secret1234567 */
-            password: string;
-        };
-        NullableCashRegister: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "OPEN" | "CLOSED";
-            /** Format: date-time */
-            openedAt: string;
-            /** @example 20.00 */
-            openingAmount: string;
-            /** Format: uuid */
-            openedBy: string | null;
-            openedByName: string | null;
-            notes: string | null;
-            /** Format: date-time */
-            closedAt: string | null;
-            /** @example 20.00 */
-            closingAmount: string | null;
-            /** Format: uuid */
-            closedBy: string | null;
-            closedByName: string | null;
-            closingNotes: string | null;
-            summary: {
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashSales?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                yapeSales?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                totalSales?: string;
-                salesCount: number;
-                /**
-                 * @description Cobros de estadías en efectivo; forman parte del efectivo esperado. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashStays?: string;
-                /**
-                 * @description Cobros de estadías por Yape. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                yapeStays?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashIn?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashOut?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                expectedCash?: string;
-                /**
-                 * @description Null mientras la caja está abierta. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                difference?: string | null;
-            } | null;
-        } | null;
-        CashMovementPage: {
-            data: {
-                /** Format: uuid */
-                id: string;
-                /** Format: uuid */
-                cashRegisterId: string;
-                /** @enum {string} */
-                type: "CASH_IN" | "CASH_OUT";
-                /** @example 20.00 */
-                amount: string;
-                reason: string;
-                /** Format: uuid */
-                createdBy: string | null;
-                createdByName: string | null;
-                /** Format: date-time */
-                createdAt: string;
-            }[];
-            meta: {
-                page: number;
-                limit: number;
-                total: number;
-                totalPages: number;
-            };
-        };
-        CashRegisterOpened: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "OPEN";
-        };
-        OpenCashRegister: {
-            /** @example 100 */
-            openingAmount: number;
-            notes?: string;
-        };
-        CashRegisterPage: {
-            data: components["schemas"]["CashRegister"][];
-            meta: {
-                page: number;
-                limit: number;
-                total: number;
-                totalPages: number;
-            };
-        };
-        CashRegister: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "OPEN" | "CLOSED";
-            /** Format: date-time */
-            openedAt: string;
-            /** @example 20.00 */
-            openingAmount: string;
-            /** Format: uuid */
-            openedBy: string | null;
-            openedByName: string | null;
-            notes: string | null;
-            /** Format: date-time */
-            closedAt: string | null;
-            /** @example 20.00 */
-            closingAmount: string | null;
-            /** Format: uuid */
-            closedBy: string | null;
-            closedByName: string | null;
-            closingNotes: string | null;
-            summary: {
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashSales?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                yapeSales?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                totalSales?: string;
-                salesCount: number;
-                /**
-                 * @description Cobros de estadías en efectivo; forman parte del efectivo esperado. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashStays?: string;
-                /**
-                 * @description Cobros de estadías por Yape. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                yapeStays?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashIn?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                cashOut?: string;
-                /**
-                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                expectedCash?: string;
-                /**
-                 * @description Null mientras la caja está abierta. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
-                 * @example 20.00
-                 */
-                difference?: string | null;
-            } | null;
-        };
-        CreateCashMovement: {
-            /**
-             * @example CASH_OUT
-             * @enum {string}
-             */
-            type: "CASH_IN" | "CASH_OUT";
-            /** @example 20 */
-            amount: number;
-            /** @example Dinero llevado al banco */
-            reason: string;
-        };
-        CloseCashRegister: {
-            /** @example 245 */
-            closingAmount: number;
-            /**
-             * @description Obligatorio y no vacío si existe diferencia con el efectivo esperado.
-             * @example Faltan 5 soles
-             */
-            notes?: string;
-        };
-        Category: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            storeId: string;
-            name: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        CreateCategory: {
-            /** @example Bebidas */
-            name: string;
-        };
-        UpdateCategory: {
-            /** @example Snacks */
-            name: string;
-        };
-        ExpenseCategory: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            group: components["schemas"]["ExpenseGroup"];
-            isActive: boolean;
-            /** @description Gastos registrados con esta categoría. */
-            expenseCount: number;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        /**
-         * @description LODGING: costo del hospedaje (resta del resultado del hospedaje). GENERAL: gasto compartido (resta de la ganancia neta).
-         * @enum {string}
-         */
-        ExpenseGroup: "LODGING" | "GENERAL";
-        CreateExpenseCategory: {
-            /** @example Útiles de aseo */
-            name: string;
-            group: components["schemas"]["ExpenseGroup"];
-        };
-        UpdateExpenseCategory: {
-            /** @example Útiles de aseo */
-            name?: string;
-            group?: components["schemas"]["ExpenseGroup"];
-            isActive?: boolean;
-        };
-        ExpensePage: {
-            data: components["schemas"]["Expense"][];
-            meta: {
-                page: number;
-                limit: number;
-                total: number;
-                totalPages: number;
-            };
-            /**
-             * @description Suma de todos los gastos que cumplen los filtros (no solo la página).
-             * @example 35.50
-             */
-            totalAmount: string;
-        };
-        Expense: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            categoryId: string;
-            categoryName: string;
-            group: components["schemas"]["ExpenseGroup"];
-            /** @example 35.50 */
-            amount: string;
-            /** Format: date */
-            spentOn: string;
-            description: string | null;
-            source: components["schemas"]["ExpenseSource"];
-            /**
-             * Format: uuid
-             * @description Caja de la que salió el dinero (solo CASH_REGISTER).
-             */
-            cashRegisterId: string | null;
-            /** @description false si salió de una caja ya cerrada. */
-            canDelete: boolean;
-            /** Format: uuid */
-            createdBy: string | null;
-            createdByName: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        /**
-         * @description CASH_REGISTER: sale de la caja abierta (crea un retiro). OUTSIDE: Yape, banco o bolsillo del dueño; no toca la caja.
-         * @enum {string}
-         */
-        ExpenseSource: "CASH_REGISTER" | "OUTSIDE";
-        CreateExpense: {
-            /** Format: uuid */
-            categoryId: string;
-            /** @example 35.5 */
-            amount: number;
-            /**
-             * Format: date
-             * @description Día de Lima al que corresponde el gasto. Por defecto, hoy.
-             * @example 2026-10-20
-             */
-            spentOn?: string;
-            /** @example Papel higiénico y jabón */
-            description?: string | null;
-            source: components["schemas"]["ExpenseSource"];
-        };
-        CreateSale: {
-            notes?: string;
-            items: components["schemas"]["SaleItems"];
-            /** @enum {string} */
-            paymentMethod: "CASH" | "YAPE";
-            /**
-             * Format: uuid
-             * @description Caja abierta de la misma tienda; si se omite, el servidor la selecciona.
-             */
-            cashRegisterId?: string;
-        };
-        SaleItems: {
-            /** Format: uuid */
-            productId: string;
-            quantity: number;
-            /**
-             * @description Precio cobrado por unidad en esta venta.
-             * @example 3.5
-             */
-            salePrice: number;
-        }[];
-        CreatePurchase: {
-            notes?: string;
-            items: components["schemas"]["PurchaseItems"];
-            /** Format: uuid */
-            supplierId?: string;
-        };
-        PurchaseItems: {
-            /** Format: uuid */
-            productId: string;
-            quantity: number;
-            /**
-             * @description Costo pagado por unidad en esta compra.
-             * @example 2
-             */
-            unitCost: number;
-        }[];
-        CreateLoss: {
-            notes?: string;
-            items: components["schemas"]["CostlessMovementItems"];
-            /** @enum {string} */
-            reason: "LOSS_EXPIRED" | "LOSS_DAMAGED";
-        };
-        CostlessMovementItems: {
-            /** Format: uuid */
-            productId: string;
-            quantity: number;
-        }[];
-        CreateInitialLoad: {
-            notes?: string;
-            items: components["schemas"]["MovementItems"];
-        };
-        MovementItems: {
-            /** Format: uuid */
-            productId: string;
-            unitPrice: number;
-            quantity: number;
-        }[];
-        StockCount: {
-            notes: string;
-            items: {
-                /** Format: uuid */
-                productId: string;
-                countedQuantity: number;
-            }[];
-        };
-        VoidMovement: {
-            reason: string;
-        };
-        InventoryMovement: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            storeId: string;
-            /** Format: uuid */
-            cashRegisterId: string | null;
-            /** @enum {string} */
-            movementType: "IN" | "OUT";
-            /** @enum {string} */
-            reason: "PURCHASE" | "SALE" | "LOSS_EXPIRED" | "LOSS_DAMAGED" | "COUNT_SURPLUS" | "COUNT_SHORTAGE" | "INITIAL_LOAD";
-            /** @enum {string|null} */
-            paymentMethod: "CASH" | "YAPE" | null;
-            /** Format: uuid */
-            supplierId: string | null;
-            supplierName: string | null;
-            /** Format: uuid */
-            createdBy: string | null;
-            createdByName: string | null;
-            /** Format: uuid */
-            voidedBy: string | null;
-            /** @enum {string} */
-            status: "COMPLETED" | "VOIDED";
-            /** Format: date-time */
-            voidedAt: string | null;
-            voidReason: string | null;
-            notes: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** @example 20.00 */
-            totalAmount: string;
-            items: {
-                /** Format: uuid */
-                productId: string;
-                productName: string;
-                /** @example 20.00 */
-                unitPrice: string;
-                /** @example 20.00 */
-                unitCost: string;
-                quantity: number;
-            }[];
-        };
-        InventoryMovementsPage: {
-            data: components["schemas"]["InventoryMovement"][];
-            nextCursor: {
-                /** Format: date-time */
-                cursorDate: string;
-                /** Format: uuid */
-                cursorId: string;
-            } | null;
-        };
-        Product: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            barcode: string | null;
-            /** @example 20.00 */
-            salePrice: string;
-            /** @example 20.00 */
-            unitCostAvg: string | null;
-            minStock: number;
-            isActive: boolean;
-            /** Format: uuid */
-            categoryId: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: uuid */
-            storeId: string;
-        };
-        CreateProduct: {
-            /** @example Agua mineral 500ml */
-            name: string;
-            /**
-             * @default 0
-             * @example 10
-             */
-            minStock: number;
-            /** @example 7501030300050 */
-            barcode?: string;
-            /** @example 2.5 */
-            salePrice: number;
-            /**
-             * Format: uuid
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            categoryId?: string | null;
-        };
-        ProductsPage: {
-            data: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                barcode: string | null;
-                /** @example 20.00 */
-                salePrice: string;
-                /** @example 20.00 */
-                unitCostAvg: string;
-                minStock: number;
-                isActive: boolean;
-                /** Format: uuid */
-                categoryId: string | null;
-                /** Format: date-time */
-                createdAt: string;
-                stock: number;
-                categoryName: string | null;
-            }[];
-            totalItems: number;
-            totalPages: number;
-        };
-        ProductOption: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @example 20.00 */
-            salePrice: string;
-            barcode: string | null;
-            stock: number;
-            /** Format: uuid */
-            categoryId: string | null;
-            categoryName: string | null;
-            /** @description true si el producto ya tiene movimientos (incluso anulados); no admite carga inicial. */
-            hasMovements: boolean;
-        };
-        UpdateProduct: {
-            /** @example Agua mineral 500ml */
-            name: string;
-            /** @example 7501030300050 */
-            barcode?: string | null;
-            /** @example 10 */
-            minStock?: number;
-            /** @example 2.5 */
-            salePrice: number;
-            /**
-             * Format: uuid
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            categoryId?: string | null;
-        };
-        ProductSearchItem: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @example 20.00 */
-            salePrice: string;
         };
         BarcodeLookup: {
             /** @example 7750182005814 */
@@ -3607,97 +3105,777 @@ export interface components {
             } | null;
             /** @description Datos sugeridos de una base abierta. null si no se encontró, si la fuente no respondió o si se alcanzó el límite de consultas. */
             suggestion: {
-                /** @example Gaseosa Inca Kola 1.5 lt. */
-                name: string;
                 brand: string | null;
-                quantity: string | null;
                 /** @description Imagen de la fuente (solo para vista previa; no se guarda). */
                 imageUrl: string | null;
+                /** @example Gaseosa Inca Kola 1.5 lt. */
+                name: string;
+                quantity: string | null;
                 /** @enum {string} */
                 source: "OPEN_FOOD_FACTS" | "OPEN_PRODUCTS_FACTS" | "OPEN_BEAUTY_FACTS";
             } | null;
         };
-        ReportOverview: {
+        BulkCreateProducts: {
+            /**
+             * @description Si es true, crea automáticamente las categorías indicadas por categoryName que aún no existan en la tienda.
+             * @default true
+             */
+            createMissingCategories: boolean;
+            products: {
+                /** @example 7501030300050 */
+                barcode?: string | null;
+                /**
+                 * Format: uuid
+                 * @example 550e8400-e29b-41d4-a716-446655440000
+                 */
+                categoryId?: string | null;
+                /**
+                 * @description Nombre de la categoría (alternativa a categoryId al importar desde CSV/Excel).
+                 * @example Bebidas
+                 */
+                categoryName?: string | null;
+                /**
+                 * @default 0
+                 * @example 10
+                 */
+                minStock: number;
+                /** @example Agua mineral 500ml */
+                name: string;
+                /**
+                 * @description Número de fila en el archivo original (1-based) para reportar el resultado.
+                 * @example 2
+                 */
+                row?: number;
+                /** @example 2.5 */
+                salePrice: number;
+            }[];
+        };
+        BulkCreateProductsResult: {
+            /**
+             * @example [
+             *       "Bebidas"
+             *     ]
+             */
+            createdCategories: string[];
+            /** @example 12 */
+            createdCount: number;
+            /** @example 0 */
+            errorCount: number;
+            results: {
+                /** @example Agua mineral 500ml */
+                name: string;
+                /** Format: uuid */
+                productId?: string;
+                /** @example Ya existe un producto con ese nombre */
+                reason?: string;
+                /** @example 2 */
+                row: number;
+                /**
+                 * @example created
+                 * @enum {string}
+                 */
+                status: "created" | "skipped" | "error";
+            }[];
+            /** @example 1 */
+            skippedCount: number;
+        };
+        CashMovementPage: {
+            data: {
+                /** @example 20.00 */
+                amount: string;
+                /** Format: uuid */
+                cashRegisterId: string;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: uuid */
+                createdBy: string | null;
+                createdByName: string | null;
+                /** Format: uuid */
+                id: string;
+                reason: string;
+                /** @enum {string} */
+                type: "CASH_IN" | "CASH_OUT";
+            }[];
+            meta: {
+                limit: number;
+                page: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        CashRegister: {
             /** Format: date-time */
-            from: string;
+            closedAt: string | null;
+            /** Format: uuid */
+            closedBy: string | null;
+            closedByName: string | null;
+            /** @example 20.00 */
+            closingAmount: string | null;
+            closingNotes: string | null;
+            /** Format: uuid */
+            id: string;
+            notes: string | null;
             /** Format: date-time */
-            to: string;
+            openedAt: string;
+            /** Format: uuid */
+            openedBy: string | null;
+            openedByName: string | null;
+            /** @example 20.00 */
+            openingAmount: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
             summary: {
                 /**
-                 * @description Ventas de la tienda. No incluye habitaciones (ver rooms.revenue).
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
                  * @example 20.00
                  */
-                revenue: string;
-                /** @example 20.00 */
-                cogs: string;
-                /** @example 20.00 */
-                grossProfit: string;
+                cashIn?: string;
                 /**
-                 * @description store.result + lodging.result − total.cashShortage + total.cashSurplus − total.generalExpenses.
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
                  * @example 20.00
                  */
-                netProfit: string;
+                cashOut?: string;
                 /**
-                 * @description netProfit / (revenue + rooms.revenue) × 100.
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
                  * @example 20.00
                  */
-                marginPct: string;
+                cashSales?: string;
+                /**
+                 * @description Cobros de estadías en efectivo; forman parte del efectivo esperado. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                cashStays?: string;
+                /**
+                 * @description Null mientras la caja está abierta. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                difference?: string | null;
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                expectedCash?: string;
                 salesCount: number;
-                /** @example 20.00 */
-                avgTicket: string;
-            };
-            /** @description Cobros por método: ventas de la tienda más habitaciones. */
-            payments: {
-                /** @example 20.00 */
-                cash: string;
-                /** @example 20.00 */
-                yape: string;
-            };
-            rooms: {
                 /**
-                 * @description Cobros de estadías del período (por fecha de pago).
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                totalSales?: string;
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                yapeSales?: string;
+                /**
+                 * @description Cobros de estadías por Yape. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                yapeStays?: string;
+            } | null;
+        };
+        CashRegisterOpened: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "OPEN";
+        };
+        CashRegisterPage: {
+            data: components["schemas"]["CashRegister"][];
+            meta: {
+                limit: number;
+                page: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        Category: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            storeId: string;
+        };
+        CheckIn: {
+            /**
+             * @description Tarifa cobrada. La de referencia (horas × precio por hora, o precio por noche) se guarda aparte.
+             * @example 30
+             */
+            amount: number;
+            /**
+             * Format: date-time
+             * @description Salida prevista. Si se omite, se usa la sugerida (por horas: ingreso + horas; noche: día siguiente a la hora de salida).
+             */
+            expectedCheckOut?: string;
+            guests: {
+                /**
+                 * Format: date
+                 * @example 1990-05-14
+                 */
+                birthDate: string;
+                /** @example 45781236 */
+                documentNumber: string;
+                documentType: components["schemas"]["DocumentType"];
+                /** @example Juan Pérez Rojas */
+                fullName: string;
+                /** @description Exactamente un huésped es el titular de la estadía. */
+                isHolder: boolean;
+                /** @example Peruana */
+                nationality: string;
+                phone?: string | null;
+                /** @example Arequipa */
+                residence: string;
+                /** @enum {string} */
+                sex: "M" | "F";
+            }[];
+            /**
+             * @description Horas contratadas. Obligatorio en tarifa por horas; no se envía en tarifa por noche.
+             * @example 3
+             */
+            hours?: number;
+            minors?: {
+                /** @description Documento que acredita la relación (p. ej. partida de nacimiento o autorización notarial). */
+                accreditation?: string | null;
+                /** Format: date */
+                birthDate: string;
+                documentNumber?: string | null;
+                documentType?: components["schemas"]["DocumentType"] & unknown;
+                fullName: string;
+                guardianRelation: components["schemas"]["GuardianRelation"];
+            }[];
+            notes?: string;
+            /**
+             * @description Medio de pago. La tarifa se cobra completa al ingresar; requiere una caja abierta.
+             * @enum {string}
+             */
+            paymentMethod: "CASH" | "YAPE";
+            rateKind: components["schemas"]["RateKind"];
+            /** Format: uuid */
+            roomId: string;
+            /** @example Turismo */
+            travelReason?: string;
+        };
+        CheckOut: {
+            /**
+             * @description Adicional cobrado por salir tarde. Si se omite se usa el sugerido por el servidor; 0 lo condona. Se guarda junto al sugerido.
+             * @example 20
+             */
+            extraAmount?: number;
+            /** @description Cobro del saldo en el mismo paso; requiere una caja abierta. */
+            payment?: {
+                /** @example 50 */
+                amount: number;
+                /** @enum {string} */
+                paymentMethod: "CASH" | "YAPE";
+            };
+        };
+        CloseCashRegister: {
+            /** @example 245 */
+            closingAmount: number;
+            /**
+             * @description Obligatorio y no vacío si existe diferencia con el efectivo esperado.
+             * @example Faltan 5 soles
+             */
+            notes?: string;
+        };
+        CostlessMovementItems: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+        }[];
+        CreateCashMovement: {
+            /** @example 20 */
+            amount: number;
+            /** @example Dinero llevado al banco */
+            reason: string;
+            /**
+             * @example CASH_OUT
+             * @enum {string}
+             */
+            type: "CASH_IN" | "CASH_OUT";
+        };
+        CreateCategory: {
+            /** @example Bebidas */
+            name: string;
+        };
+        CreateExpense: {
+            /** @example 35.5 */
+            amount: number;
+            /** Format: uuid */
+            categoryId: string;
+            /** @example Papel higiénico y jabón */
+            description?: string | null;
+            source: components["schemas"]["ExpenseSource"];
+            /**
+             * Format: date
+             * @description Día de Lima al que corresponde el gasto. Por defecto, hoy.
+             * @example 2026-10-20
+             */
+            spentOn?: string;
+        };
+        CreateExpenseCategory: {
+            group: components["schemas"]["ExpenseGroup"];
+            /** @example Útiles de aseo */
+            name: string;
+        };
+        CreateInitialLoad: {
+            items: components["schemas"]["MovementItems"];
+            notes?: string;
+        };
+        CreateLoss: {
+            items: components["schemas"]["CostlessMovementItems"];
+            notes?: string;
+            /** @enum {string} */
+            reason: "LOSS_EXPIRED" | "LOSS_DAMAGED";
+        };
+        CreateProduct: {
+            /** @example 7501030300050 */
+            barcode?: string;
+            /**
+             * Format: uuid
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            categoryId?: string | null;
+            /**
+             * @default 0
+             * @example 10
+             */
+            minStock: number;
+            /** @example Agua mineral 500ml */
+            name: string;
+            /** @example 2.5 */
+            salePrice: number;
+        };
+        CreatePurchase: {
+            items: components["schemas"]["PurchaseItems"];
+            notes?: string;
+            /** Format: uuid */
+            supplierId?: string;
+        };
+        CreateRoom: {
+            /** @example 2 */
+            floor?: number | null;
+            /** @example 201 */
+            number: string;
+            /** Format: uuid */
+            roomTypeId: string;
+        };
+        CreateRoomType: {
+            /**
+             * @description Huéspedes adultos permitidos. Los menores no cuentan.
+             * @example 2
+             */
+            capacity: number;
+            /** @example Cama de 2 plazas, baño compartido */
+            description?: string | null;
+            /** @example 10 */
+            extraHourPrice: number;
+            /**
+             * @description Precio de referencia por hora: la tarifa por horas sugiere horas × este precio.
+             * @example 10
+             */
+            hourPrice: number;
+            /** @example Estándar */
+            name: string;
+            /** @example 50 */
+            nightPrice: number;
+        };
+        CreateSale: {
+            /**
+             * Format: uuid
+             * @description Caja abierta de la misma tienda; si se omite, el servidor la selecciona.
+             */
+            cashRegisterId?: string;
+            items: components["schemas"]["SaleItems"];
+            notes?: string;
+            /** @enum {string} */
+            paymentMethod: "CASH" | "YAPE";
+        };
+        CreateStayCharge: {
+            /** @example 10 */
+            amount: number;
+            /** @example Lavandería */
+            description: string;
+            /** @enum {string} */
+            kind: "EXTRA_HOURS" | "OTHER";
+            suggestedAmount?: number | null;
+        };
+        CreateStayPayment: {
+            /** @example 50 */
+            amount: number;
+            /** @enum {string} */
+            paymentMethod: "CASH" | "YAPE";
+        };
+        CreateStoreUser: {
+            /**
+             * Format: email
+             * @example juan@example.com
+             */
+            email: string;
+            /** @example Juan Pérez */
+            name: string;
+            /** @example Secret1234567 */
+            password: string;
+        };
+        /** @enum {string} */
+        DocumentType: "DNI" | "CE" | "PASSPORT" | "PTP" | "OTHER";
+        Expense: {
+            /** @example 35.50 */
+            amount: string;
+            /** @description false si salió de una caja ya cerrada. */
+            canDelete: boolean;
+            /**
+             * Format: uuid
+             * @description Caja de la que salió el dinero (solo CASH_REGISTER).
+             */
+            cashRegisterId: string | null;
+            /** Format: uuid */
+            categoryId: string;
+            categoryName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string | null;
+            createdByName: string | null;
+            description: string | null;
+            group: components["schemas"]["ExpenseGroup"];
+            /** Format: uuid */
+            id: string;
+            source: components["schemas"]["ExpenseSource"];
+            /** Format: date */
+            spentOn: string;
+        };
+        ExpenseCategory: {
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Gastos registrados con esta categoría. */
+            expenseCount: number;
+            group: components["schemas"]["ExpenseGroup"];
+            /** Format: uuid */
+            id: string;
+            isActive: boolean;
+            name: string;
+        };
+        /**
+         * @description LODGING: costo del hospedaje (resta del resultado del hospedaje). GENERAL: gasto compartido (resta de la ganancia neta).
+         * @enum {string}
+         */
+        ExpenseGroup: "LODGING" | "GENERAL";
+        ExpensePage: {
+            data: components["schemas"]["Expense"][];
+            meta: {
+                limit: number;
+                page: number;
+                total: number;
+                totalPages: number;
+            };
+            /**
+             * @description Suma de todos los gastos que cumplen los filtros (no solo la página).
+             * @example 35.50
+             */
+            totalAmount: string;
+        };
+        /**
+         * @description CASH_REGISTER: sale de la caja abierta (crea un retiro). OUTSIDE: Yape, banco o bolsillo del dueño; no toca la caja.
+         * @enum {string}
+         */
+        ExpenseSource: "CASH_REGISTER" | "OUTSIDE";
+        /** @enum {string} */
+        GuardianRelation: "PARENT" | "TUTOR" | "RESPONSIBLE";
+        InventoryMovement: {
+            /** Format: uuid */
+            cashRegisterId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string | null;
+            createdByName: string | null;
+            /** Format: uuid */
+            id: string;
+            items: {
+                /** Format: uuid */
+                productId: string;
+                productName: string;
+                quantity: number;
+                /** @example 20.00 */
+                unitCost: string;
+                /** @example 20.00 */
+                unitPrice: string;
+            }[];
+            /** @enum {string} */
+            movementType: "IN" | "OUT";
+            notes: string | null;
+            /** @enum {string|null} */
+            paymentMethod: "CASH" | "YAPE" | null;
+            /** @enum {string} */
+            reason: "PURCHASE" | "SALE" | "LOSS_EXPIRED" | "LOSS_DAMAGED" | "COUNT_SURPLUS" | "COUNT_SHORTAGE" | "INITIAL_LOAD";
+            /** @enum {string} */
+            status: "COMPLETED" | "VOIDED";
+            /** Format: uuid */
+            storeId: string;
+            /** Format: uuid */
+            supplierId: string | null;
+            supplierName: string | null;
+            /** @example 20.00 */
+            totalAmount: string;
+            voidReason: string | null;
+            /** Format: date-time */
+            voidedAt: string | null;
+            /** Format: uuid */
+            voidedBy: string | null;
+        };
+        InventoryMovementsPage: {
+            data: components["schemas"]["InventoryMovement"][];
+            nextCursor: {
+                /** Format: date-time */
+                cursorDate: string;
+                /** Format: uuid */
+                cursorId: string;
+            } | null;
+        };
+        Login: {
+            /**
+             * Format: email
+             * @example juan@example.com
+             */
+            email: string;
+            /** @example Secret1234567 */
+            password: string;
+        };
+        MovementItems: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+            unitPrice: number;
+        }[];
+        NullableCashRegister: {
+            /** Format: date-time */
+            closedAt: string | null;
+            /** Format: uuid */
+            closedBy: string | null;
+            closedByName: string | null;
+            /** @example 20.00 */
+            closingAmount: string | null;
+            closingNotes: string | null;
+            /** Format: uuid */
+            id: string;
+            notes: string | null;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            openedBy: string | null;
+            openedByName: string | null;
+            /** @example 20.00 */
+            openingAmount: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+            summary: {
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                cashIn?: string;
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                cashOut?: string;
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                cashSales?: string;
+                /**
+                 * @description Cobros de estadías en efectivo; forman parte del efectivo esperado. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                cashStays?: string;
+                /**
+                 * @description Null mientras la caja está abierta. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                difference?: string | null;
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                expectedCash?: string;
+                salesCount: number;
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                totalSales?: string;
+                /**
+                 * @description Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                yapeSales?: string;
+                /**
+                 * @description Cobros de estadías por Yape. Solo se envía a ADMIN; se omite para GUEST (cierre ciego).
+                 * @example 20.00
+                 */
+                yapeStays?: string;
+            } | null;
+        } | null;
+        NullableGuest: {
+            /** Format: date */
+            birthDate: string;
+            documentNumber: string;
+            documentType: components["schemas"]["DocumentType"];
+            fullName: string;
+            /** Format: uuid */
+            id: string;
+            nationality: string;
+            phone: string | null;
+            residence: string;
+            /** @enum {string} */
+            sex: "M" | "F";
+        } | null;
+        OpenCashRegister: {
+            notes?: string;
+            /** @example 100 */
+            openingAmount: number;
+        };
+        Product: {
+            barcode: string | null;
+            /** Format: uuid */
+            categoryId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            isActive: boolean;
+            minStock: number;
+            name: string;
+            /** @example 20.00 */
+            salePrice: string;
+            /** Format: uuid */
+            storeId: string;
+            /** @example 20.00 */
+            unitCostAvg: string | null;
+        };
+        ProductOption: {
+            barcode: string | null;
+            /** Format: uuid */
+            categoryId: string | null;
+            categoryName: string | null;
+            /** @description true si el producto ya tiene movimientos (incluso anulados); no admite carga inicial. */
+            hasMovements: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @example 20.00 */
+            salePrice: string;
+            stock: number;
+        };
+        ProductSearchItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @example 20.00 */
+            salePrice: string;
+        };
+        ProductsPage: {
+            data: {
+                barcode: string | null;
+                /** Format: uuid */
+                categoryId: string | null;
+                categoryName: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: uuid */
+                id: string;
+                isActive: boolean;
+                minStock: number;
+                name: string;
+                /** @example 20.00 */
+                salePrice: string;
+                stock: number;
+                /** @example 20.00 */
+                unitCostAvg: string;
+            }[];
+            totalItems: number;
+            totalPages: number;
+        };
+        PurchaseItems: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+            /**
+             * @description Costo pagado por unidad en esta compra.
+             * @example 2
+             */
+            unitCost: number;
+        }[];
+        /** @enum {string} */
+        RateKind: "HOURLY" | "NIGHT";
+        RegisterUser: {
+            /**
+             * Format: email
+             * @example juan@example.com
+             */
+            email: string;
+            /** @example Juan Pérez */
+            name: string;
+            /** @example Secret1234567 */
+            password: string;
+        };
+        ReportOverview: {
+            daily: {
+                /** Format: date */
+                date: string;
+                /**
+                 * @description Cobros de habitaciones del día − gastos del hospedaje del día.
+                 * @example 20.00
+                 */
+                lodgingResult: string;
+                /**
+                 * @description Ganancia bruta de la tienda del día (ventas − costo).
+                 * @example 20.00
+                 */
+                profit: string;
+                /**
+                 * @description Ventas de la tienda del día.
                  * @example 20.00
                  */
                 revenue: string;
-                /** @description Estadías con ingreso en el período. */
-                stays: number;
                 /**
-                 * @description Horas ocupadas / (habitaciones activas × horas transcurridas del período) × 100, máximo 100.
+                 * @description Cobros de habitaciones del día.
                  * @example 20.00
                  */
-                occupancyPct: string;
+                rooms: string;
+            }[];
+            flows: {
+                /**
+                 * @description Mercadería comprada en el rango (a costo). No resta ganancia: pasa al stock.
+                 * @example 20.00
+                 */
+                purchases: string;
             };
-            /** @description Resultado de la tienda. */
-            store: {
-                /** @example 20.00 */
-                revenue: string;
-                /** @example 20.00 */
-                cogs: string;
-                /** @example 20.00 */
-                grossProfit: string;
+            /** Format: date-time */
+            from: string;
+            /** @description Foto actual del inventario: no depende del rango. */
+            inventory: {
+                /** @description Productos activos con stock en o bajo el mínimo. */
+                lowStockCount: number;
+                /** @description Hasta 5 de esos productos, los más urgentes primero (menor stock − mínimo). */
+                lowStockProducts: {
+                    minStock: number;
+                    /** Format: uuid */
+                    productId: string;
+                    productName: string;
+                    stock: number;
+                }[];
                 /**
-                 * @description Vencidos, dañados y faltantes de conteo (a costo).
+                 * @description Stock actual × costo promedio.
                  * @example 20.00
                  */
-                losses: string;
-                /**
-                 * @description Sobrantes de conteo (a costo). Suman al resultado.
-                 * @example 20.00
-                 */
-                countSurplus: string;
-                /**
-                 * @description grossProfit − losses + countSurplus.
-                 * @example 20.00
-                 */
-                result: string;
+                value: string;
             };
             /** @description Resultado del hospedaje. */
             lodging: {
-                /**
-                 * @description Cobros de estadías del período (por fecha de pago).
-                 * @example 20.00
-                 */
-                revenue: string;
                 /**
                  * @description Gastos del grupo LODGING del período.
                  * @example 20.00
@@ -3708,12 +3886,122 @@ export interface components {
                  * @example 20.00
                  */
                 result: string;
+                /**
+                 * @description Cobros de estadías del período (por fecha de pago).
+                 * @example 20.00
+                 */
+                revenue: string;
             };
-            total: {
+            /** @description Foto actual de lo pendiente con Migraciones: no depende del rango. */
+            migrations: {
+                /** @description Estadías (abiertas o cerradas, de cualquier fecha) con al menos un huésped extranjero que aún no se reportaron a Migraciones. */
+                pendingCount: number;
+            };
+            /** @description Cobros por método: ventas de la tienda más habitaciones. */
+            payments: {
                 /** @example 20.00 */
-                storeResult: string;
+                cash: string;
+                /** @example 20.00 */
+                yape: string;
+            };
+            /** @description Período de comparación: compareFrom/compareTo o, si faltan, el mismo largo justo antes de `from`. */
+            previous: {
+                /** Format: date-time */
+                from: string;
+                /** @example 20.00 */
+                generalExpenses: string;
+                /** @example 20.00 */
+                grossProfit: string;
                 /** @example 20.00 */
                 lodgingResult: string;
+                /** @example 20.00 */
+                netProfit: string;
+                /** @example 20.00 */
+                revenue: string;
+                /** @example 20.00 */
+                roomsRevenue: string;
+                salesCount: number;
+                /** @example 20.00 */
+                storeResult: string;
+                /** Format: date-time */
+                to: string;
+            };
+            /** @description Productos vendidos en el rango, ordenados por ventas. El cliente decide cómo ordenarlos. */
+            products: {
+                /** Format: uuid */
+                productId: string;
+                productName: string;
+                /** @example 20.00 */
+                profit: string;
+                quantity: number;
+                /** @example 20.00 */
+                revenue: string;
+            }[];
+            rooms: {
+                /**
+                 * @description Horas ocupadas / (habitaciones activas × horas transcurridas del período) × 100, máximo 100.
+                 * @example 20.00
+                 */
+                occupancyPct: string;
+                /**
+                 * @description Cobros de estadías del período (por fecha de pago).
+                 * @example 20.00
+                 */
+                revenue: string;
+                /** @description Estadías con ingreso en el período. */
+                stays: number;
+            };
+            /** @description Resultado de la tienda. */
+            store: {
+                /** @example 20.00 */
+                cogs: string;
+                /**
+                 * @description Sobrantes de conteo (a costo). Suman al resultado.
+                 * @example 20.00
+                 */
+                countSurplus: string;
+                /** @example 20.00 */
+                grossProfit: string;
+                /**
+                 * @description Vencidos, dañados y faltantes de conteo (a costo).
+                 * @example 20.00
+                 */
+                losses: string;
+                /**
+                 * @description grossProfit − losses + countSurplus.
+                 * @example 20.00
+                 */
+                result: string;
+                /** @example 20.00 */
+                revenue: string;
+            };
+            summary: {
+                /** @example 20.00 */
+                avgTicket: string;
+                /** @example 20.00 */
+                cogs: string;
+                /** @example 20.00 */
+                grossProfit: string;
+                /**
+                 * @description netProfit / (revenue + rooms.revenue) × 100.
+                 * @example 20.00
+                 */
+                marginPct: string;
+                /**
+                 * @description store.result + lodging.result − total.cashShortage + total.cashSurplus − total.generalExpenses.
+                 * @example 20.00
+                 */
+                netProfit: string;
+                /**
+                 * @description Ventas de la tienda. No incluye habitaciones (ver rooms.revenue).
+                 * @example 20.00
+                 */
+                revenue: string;
+                salesCount: number;
+            };
+            /** Format: date-time */
+            to: string;
+            total: {
                 /**
                  * @description Faltantes de las cajas cerradas en el período.
                  * @example 20.00
@@ -3731,141 +4019,340 @@ export interface components {
                  * @example 20.00
                  */
                 generalExpenses: string;
+                /** @example 20.00 */
+                lodgingResult: string;
                 /**
                  * @description storeResult + lodgingResult − cashShortage + cashSurplus − generalExpenses (igual a summary.netProfit).
                  * @example 20.00
                  */
                 netProfit: string;
-            };
-            daily: {
-                /** Format: date */
-                date: string;
-                /**
-                 * @description Ventas de la tienda del día.
-                 * @example 20.00
-                 */
-                revenue: string;
-                /**
-                 * @description Ganancia bruta de la tienda del día (ventas − costo).
-                 * @example 20.00
-                 */
-                profit: string;
-                /**
-                 * @description Cobros de habitaciones del día.
-                 * @example 20.00
-                 */
-                rooms: string;
-                /**
-                 * @description Cobros de habitaciones del día − gastos del hospedaje del día.
-                 * @example 20.00
-                 */
-                lodgingResult: string;
-            }[];
-            /** @description Productos vendidos en el rango, ordenados por ventas. El cliente decide cómo ordenarlos. */
-            products: {
-                /** Format: uuid */
-                productId: string;
-                productName: string;
-                quantity: number;
-                /** @example 20.00 */
-                revenue: string;
-                /** @example 20.00 */
-                profit: string;
-            }[];
-            /** @description Período de comparación: compareFrom/compareTo o, si faltan, el mismo largo justo antes de `from`. */
-            previous: {
-                /** Format: date-time */
-                from: string;
-                /** Format: date-time */
-                to: string;
-                /** @example 20.00 */
-                revenue: string;
-                /** @example 20.00 */
-                grossProfit: string;
-                /** @example 20.00 */
-                netProfit: string;
-                salesCount: number;
-                /** @example 20.00 */
-                roomsRevenue: string;
                 /** @example 20.00 */
                 storeResult: string;
-                /** @example 20.00 */
-                lodgingResult: string;
-                /** @example 20.00 */
-                generalExpenses: string;
-            };
-            flows: {
-                /**
-                 * @description Mercadería comprada en el rango (a costo). No resta ganancia: pasa al stock.
-                 * @example 20.00
-                 */
-                purchases: string;
-            };
-            /** @description Foto actual del inventario: no depende del rango. */
-            inventory: {
-                /**
-                 * @description Stock actual × costo promedio.
-                 * @example 20.00
-                 */
-                value: string;
-                /** @description Productos activos con stock en o bajo el mínimo. */
-                lowStockCount: number;
-                /** @description Hasta 5 de esos productos, los más urgentes primero (menor stock − mínimo). */
-                lowStockProducts: {
-                    /** Format: uuid */
-                    productId: string;
-                    productName: string;
-                    stock: number;
-                    minStock: number;
-                }[];
-            };
-            /** @description Foto actual de lo pendiente con Migraciones: no depende del rango. */
-            migrations: {
-                /** @description Estadías (abiertas o cerradas, de cualquier fecha) con al menos un huésped extranjero que aún no se reportaron a Migraciones. */
-                pendingCount: number;
             };
         };
+        Room: {
+            activeStay: {
+                /** @example 30.00 */
+                balance: string;
+                /** Format: date-time */
+                checkInAt: string;
+                /** Format: date-time */
+                expectedCheckOut: string;
+                holderName: string | null;
+                hours: number | null;
+                /** @enum {string} */
+                rateKind: "HOURLY" | "NIGHT";
+                /** Format: uuid */
+                stayId: string;
+            } | null;
+            capacity: number;
+            floor: number | null;
+            /** Format: uuid */
+            id: string;
+            isActive: boolean;
+            needsCleaning: boolean;
+            number: string;
+            /** Format: uuid */
+            roomTypeId: string;
+            roomTypeName: string;
+            /**
+             * @description Calculado: OCCUPIED si hay estadía activa; si no, CLEANING si falta limpiar; si no, FREE.
+             * @enum {string}
+             */
+            status: "FREE" | "OCCUPIED" | "CLEANING";
+        };
         RoomType: {
+            capacity: number;
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            /** @example 30.00 */
+            extraHourPrice: string;
+            /** @example 30.00 */
+            hourPrice: string;
+            /** Format: uuid */
+            id: string;
+            isActive: boolean;
+            name: string;
+            /** @example 30.00 */
+            nightPrice: string;
+            /** @description Habitaciones asignadas a este tipo. */
+            roomCount: number;
+        };
+        SaleItems: {
+            /** Format: uuid */
+            productId: string;
+            quantity: number;
+            /**
+             * @description Precio cobrado por unidad en esta venta.
+             * @example 3.5
+             */
+            salePrice: number;
+        }[];
+        SessionUser: {
+            /** Format: email */
+            email: string;
             /** Format: uuid */
             id: string;
             name: string;
-            capacity: number;
-            description: string | null;
-            /** @example 30.00 */
-            hourPrice: string;
-            /** @example 30.00 */
-            nightPrice: string;
-            /** @example 30.00 */
+            /** @enum {string} */
+            role: "ADMIN" | "GUEST";
+        };
+        /** @enum {string} */
+        StayChargeKind: "RATE" | "EXTRA_HOURS" | "OTHER";
+        StayDetail: {
+            /** Format: date-time */
+            actualCheckOut: string | null;
+            /** @example 50.00 */
+            balance: string;
+            charges: {
+                /** @example 50.00 */
+                amount: string;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: uuid */
+                createdBy: string | null;
+                createdByName: string | null;
+                description: string;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["StayChargeKind"];
+                /** @example 50.00 */
+                suggestedAmount: string | null;
+            }[];
+            /** @example 50.00 */
+            chargesTotal: string;
+            /** Format: date-time */
+            checkInAt: string;
+            /** Format: uuid */
+            closedBy: string | null;
+            closedByName: string | null;
+            /** Format: uuid */
+            createdBy: string | null;
+            createdByName: string | null;
+            /** Format: date-time */
+            expectedCheckOut: string;
+            /** @example 50.00 */
             extraHourPrice: string;
-            isActive: boolean;
-            /** @description Habitaciones asignadas a este tipo. */
-            roomCount: number;
+            guests: {
+                /** Format: date */
+                birthDate: string;
+                documentNumber: string;
+                documentType: components["schemas"]["DocumentType"];
+                fullName: string;
+                /** Format: uuid */
+                id: string;
+                isHolder: boolean;
+                nationality: string;
+                phone: string | null;
+                residence: string;
+                /** @enum {string} */
+                sex: "M" | "F";
+            }[];
+            /** @description Algún huésped con CE, pasaporte o PTP: debe reportarse a Migraciones. */
+            hasForeignGuests: boolean;
+            /** @description Horas contratadas en tarifa por horas; null en tarifa por noche. */
+            hours: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            migrationsReportedAt: string | null;
+            minors: {
+                accreditation: string | null;
+                /** Format: date */
+                birthDate: string;
+                documentNumber: string | null;
+                documentType: components["schemas"]["DocumentType"] & unknown;
+                fullName: string;
+                guardianRelation: components["schemas"]["GuardianRelation"];
+                /** Format: uuid */
+                id: string;
+            }[];
+            notes: string | null;
+            payments: {
+                /** @example 50.00 */
+                amount: string;
+                /** Format: uuid */
+                cashRegisterId: string;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: uuid */
+                createdBy: string | null;
+                createdByName: string | null;
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                paymentMethod: "CASH" | "YAPE";
+                /**
+                 * @description VOIDED: anulado; no suma al saldo, a la caja ni a los reportes.
+                 * @enum {string}
+                 */
+                status: "COMPLETED" | "VOIDED";
+                voidReason: string | null;
+                /** Format: date-time */
+                voidedAt: string | null;
+                /** Format: uuid */
+                voidedBy: string | null;
+                voidedByName: string | null;
+            }[];
+            /** @example 50.00 */
+            paymentsTotal: string;
+            rateKind: components["schemas"]["RateKind"];
+            /** Format: uuid */
+            roomId: string;
+            roomNumber: string;
+            roomTypeName: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "CLOSED";
+            /** @description Adicional sugerido al momento de la consulta; null si la estadía está cerrada. */
+            suggestedExtra: {
+                /** @example 50.00 */
+                amount: string;
+                hours: number;
+                overdueMinutes: number;
+            } | null;
+            travelReason: string | null;
+        };
+        StayListItem: {
+            /** Format: date-time */
+            actualCheckOut: string | null;
+            /** @example 50.00 */
+            balance: string;
+            /** @example 50.00 */
+            chargesTotal: string;
+            /** Format: date-time */
+            checkInAt: string;
+            /** Format: date-time */
+            expectedCheckOut: string;
+            guests: {
+                /** Format: date */
+                birthDate: string;
+                documentNumber: string;
+                documentType: components["schemas"]["DocumentType"];
+                fullName: string;
+                /** Format: uuid */
+                id: string;
+                isHolder: boolean;
+                nationality: string;
+                phone: string | null;
+                residence: string;
+                /** @enum {string} */
+                sex: "M" | "F";
+            }[];
+            /** @description Algún huésped con CE, pasaporte o PTP: debe reportarse a Migraciones. */
+            hasForeignGuests: boolean;
+            /** @description Horas contratadas en tarifa por horas; null en tarifa por noche. */
+            hours: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            migrationsReportedAt: string | null;
+            minors: {
+                accreditation: string | null;
+                /** Format: date */
+                birthDate: string;
+                documentNumber: string | null;
+                documentType: components["schemas"]["DocumentType"] & unknown;
+                fullName: string;
+                guardianRelation: components["schemas"]["GuardianRelation"];
+                /** Format: uuid */
+                id: string;
+            }[];
+            notes: string | null;
+            /** @example 50.00 */
+            paymentsTotal: string;
+            rateKind: components["schemas"]["RateKind"];
+            /** Format: uuid */
+            roomId: string;
+            roomNumber: string;
+            roomTypeName: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "CLOSED";
+            travelReason: string | null;
+        };
+        StayMigrations: {
+            reported: boolean;
+        };
+        StayPage: {
+            data: components["schemas"]["StayListItem"][];
+            meta: {
+                limit: number;
+                page: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        StockCount: {
+            items: {
+                countedQuantity: number;
+                /** Format: uuid */
+                productId: string;
+            }[];
+            notes: string;
+        };
+        StoreSettings: {
+            /** @example 12:00 */
+            checkoutTime: string;
+            extraToleranceMinutes: number;
+        };
+        StoreUser: {
+            active: boolean;
+            /** Format: email */
+            email: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "ADMIN" | "GUEST";
+        };
+        Supplier: {
             /** Format: date-time */
             createdAt: string;
-        };
-        CreateRoomType: {
-            /** @example Estándar */
+            /** Format: uuid */
+            id: string;
             name: string;
+            /** Format: uuid */
+            storeId: string;
+        };
+        SupplierInput: {
+            name: string;
+        };
+        UpdateCategory: {
+            /** @example Snacks */
+            name: string;
+        };
+        UpdateExpenseCategory: {
+            group?: components["schemas"]["ExpenseGroup"];
+            isActive?: boolean;
+            /** @example Útiles de aseo */
+            name?: string;
+        };
+        UpdateProduct: {
+            /** @example 7501030300050 */
+            barcode?: string | null;
             /**
-             * @description Huéspedes adultos permitidos. Los menores no cuentan.
-             * @example 2
+             * Format: uuid
+             * @example 550e8400-e29b-41d4-a716-446655440000
              */
-            capacity: number;
-            /** @example Cama de 2 plazas, baño compartido */
-            description?: string | null;
-            /**
-             * @description Precio de referencia por hora: la tarifa por horas sugiere horas × este precio.
-             * @example 10
-             */
-            hourPrice: number;
-            /** @example 50 */
-            nightPrice: number;
+            categoryId?: string | null;
             /** @example 10 */
-            extraHourPrice: number;
+            minStock?: number;
+            /** @example Agua mineral 500ml */
+            name: string;
+            /** @example 2.5 */
+            salePrice: number;
+        };
+        UpdateRoom: {
+            /** @example 2 */
+            floor?: number | null;
+            isActive?: boolean;
+            needsCleaning?: boolean;
+            /** @example 201 */
+            number?: string;
+            /** Format: uuid */
+            roomTypeId?: string;
         };
         UpdateRoomType: {
-            /** @example Estándar */
-            name?: string;
             /**
              * @description Huéspedes adultos permitidos. Los menores no cuentan.
              * @example 2
@@ -3873,366 +4360,18 @@ export interface components {
             capacity?: number;
             /** @example Cama de 2 plazas, baño compartido */
             description?: string | null;
+            /** @example 10 */
+            extraHourPrice?: number;
             /**
              * @description Precio de referencia por hora: la tarifa por horas sugiere horas × este precio.
              * @example 10
              */
             hourPrice?: number;
+            isActive?: boolean;
+            /** @example Estándar */
+            name?: string;
             /** @example 50 */
             nightPrice?: number;
-            /** @example 10 */
-            extraHourPrice?: number;
-            isActive?: boolean;
-        };
-        Room: {
-            /** Format: uuid */
-            id: string;
-            number: string;
-            floor: number | null;
-            /** Format: uuid */
-            roomTypeId: string;
-            roomTypeName: string;
-            capacity: number;
-            needsCleaning: boolean;
-            isActive: boolean;
-            /**
-             * @description Calculado: OCCUPIED si hay estadía activa; si no, CLEANING si falta limpiar; si no, FREE.
-             * @enum {string}
-             */
-            status: "FREE" | "OCCUPIED" | "CLEANING";
-            activeStay: {
-                /** Format: uuid */
-                stayId: string;
-                holderName: string | null;
-                /** @enum {string} */
-                rateKind: "HOURLY" | "NIGHT";
-                hours: number | null;
-                /** Format: date-time */
-                checkInAt: string;
-                /** Format: date-time */
-                expectedCheckOut: string;
-                /** @example 30.00 */
-                balance: string;
-            } | null;
-        };
-        CreateRoom: {
-            /** @example 201 */
-            number: string;
-            /** @example 2 */
-            floor?: number | null;
-            /** Format: uuid */
-            roomTypeId: string;
-        };
-        UpdateRoom: {
-            /** @example 201 */
-            number?: string;
-            /** @example 2 */
-            floor?: number | null;
-            /** Format: uuid */
-            roomTypeId?: string;
-            isActive?: boolean;
-            needsCleaning?: boolean;
-        };
-        NullableGuest: {
-            /** Format: uuid */
-            id: string;
-            documentType: components["schemas"]["DocumentType"];
-            documentNumber: string;
-            fullName: string;
-            /** Format: date */
-            birthDate: string;
-            /** @enum {string} */
-            sex: "M" | "F";
-            nationality: string;
-            residence: string;
-            phone: string | null;
-        } | null;
-        /** @enum {string} */
-        DocumentType: "DNI" | "CE" | "PASSPORT" | "PTP" | "OTHER";
-        StayDetail: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "CLOSED";
-            /** Format: uuid */
-            roomId: string;
-            roomNumber: string;
-            roomTypeName: string;
-            rateKind: components["schemas"]["RateKind"];
-            /** @description Horas contratadas en tarifa por horas; null en tarifa por noche. */
-            hours: number | null;
-            /** Format: date-time */
-            checkInAt: string;
-            /** Format: date-time */
-            expectedCheckOut: string;
-            /** Format: date-time */
-            actualCheckOut: string | null;
-            travelReason: string | null;
-            notes: string | null;
-            /** Format: date-time */
-            migrationsReportedAt: string | null;
-            /** @description Algún huésped con CE, pasaporte o PTP: debe reportarse a Migraciones. */
-            hasForeignGuests: boolean;
-            /** @example 50.00 */
-            chargesTotal: string;
-            /** @example 50.00 */
-            paymentsTotal: string;
-            /** @example 50.00 */
-            balance: string;
-            guests: {
-                /** Format: uuid */
-                id: string;
-                documentType: components["schemas"]["DocumentType"];
-                documentNumber: string;
-                fullName: string;
-                /** Format: date */
-                birthDate: string;
-                /** @enum {string} */
-                sex: "M" | "F";
-                nationality: string;
-                residence: string;
-                phone: string | null;
-                isHolder: boolean;
-            }[];
-            minors: {
-                /** Format: uuid */
-                id: string;
-                fullName: string;
-                documentType: components["schemas"]["DocumentType"] & unknown;
-                documentNumber: string | null;
-                /** Format: date */
-                birthDate: string;
-                guardianRelation: components["schemas"]["GuardianRelation"];
-                accreditation: string | null;
-            }[];
-            /** @example 50.00 */
-            extraHourPrice: string;
-            /** Format: uuid */
-            createdBy: string | null;
-            createdByName: string | null;
-            /** Format: uuid */
-            closedBy: string | null;
-            closedByName: string | null;
-            charges: {
-                /** Format: uuid */
-                id: string;
-                kind: components["schemas"]["StayChargeKind"];
-                description: string;
-                /** @example 50.00 */
-                suggestedAmount: string | null;
-                /** @example 50.00 */
-                amount: string;
-                /** Format: uuid */
-                createdBy: string | null;
-                createdByName: string | null;
-                /** Format: date-time */
-                createdAt: string;
-            }[];
-            payments: {
-                /** Format: uuid */
-                id: string;
-                /** Format: uuid */
-                cashRegisterId: string;
-                /** @enum {string} */
-                paymentMethod: "CASH" | "YAPE";
-                /** @example 50.00 */
-                amount: string;
-                /** Format: uuid */
-                createdBy: string | null;
-                createdByName: string | null;
-                /** Format: date-time */
-                createdAt: string;
-                /**
-                 * @description VOIDED: anulado; no suma al saldo, a la caja ni a los reportes.
-                 * @enum {string}
-                 */
-                status: "COMPLETED" | "VOIDED";
-                /** Format: uuid */
-                voidedBy: string | null;
-                voidedByName: string | null;
-                /** Format: date-time */
-                voidedAt: string | null;
-                voidReason: string | null;
-            }[];
-            /** @description Adicional sugerido al momento de la consulta; null si la estadía está cerrada. */
-            suggestedExtra: {
-                overdueMinutes: number;
-                hours: number;
-                /** @example 50.00 */
-                amount: string;
-            } | null;
-        };
-        /** @enum {string} */
-        RateKind: "HOURLY" | "NIGHT";
-        /** @enum {string} */
-        GuardianRelation: "PARENT" | "TUTOR" | "RESPONSIBLE";
-        /** @enum {string} */
-        StayChargeKind: "RATE" | "EXTRA_HOURS" | "OTHER";
-        CheckIn: {
-            /** Format: uuid */
-            roomId: string;
-            rateKind: components["schemas"]["RateKind"];
-            /**
-             * @description Horas contratadas. Obligatorio en tarifa por horas; no se envía en tarifa por noche.
-             * @example 3
-             */
-            hours?: number;
-            /**
-             * @description Tarifa cobrada. La de referencia (horas × precio por hora, o precio por noche) se guarda aparte.
-             * @example 30
-             */
-            amount: number;
-            /**
-             * Format: date-time
-             * @description Salida prevista. Si se omite, se usa la sugerida (por horas: ingreso + horas; noche: día siguiente a la hora de salida).
-             */
-            expectedCheckOut?: string;
-            /** @example Turismo */
-            travelReason?: string;
-            notes?: string;
-            guests: {
-                documentType: components["schemas"]["DocumentType"];
-                /** @example 45781236 */
-                documentNumber: string;
-                /** @example Juan Pérez Rojas */
-                fullName: string;
-                /**
-                 * Format: date
-                 * @example 1990-05-14
-                 */
-                birthDate: string;
-                /** @enum {string} */
-                sex: "M" | "F";
-                /** @example Peruana */
-                nationality: string;
-                /** @example Arequipa */
-                residence: string;
-                phone?: string | null;
-                /** @description Exactamente un huésped es el titular de la estadía. */
-                isHolder: boolean;
-            }[];
-            minors?: {
-                fullName: string;
-                documentType?: components["schemas"]["DocumentType"] & unknown;
-                documentNumber?: string | null;
-                /** Format: date */
-                birthDate: string;
-                guardianRelation: components["schemas"]["GuardianRelation"];
-                /** @description Documento que acredita la relación (p. ej. partida de nacimiento o autorización notarial). */
-                accreditation?: string | null;
-            }[];
-            /**
-             * @description Medio de pago. La tarifa se cobra completa al ingresar; requiere una caja abierta.
-             * @enum {string}
-             */
-            paymentMethod: "CASH" | "YAPE";
-        };
-        StayPage: {
-            data: components["schemas"]["StayListItem"][];
-            meta: {
-                page: number;
-                limit: number;
-                total: number;
-                totalPages: number;
-            };
-        };
-        StayListItem: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "CLOSED";
-            /** Format: uuid */
-            roomId: string;
-            roomNumber: string;
-            roomTypeName: string;
-            rateKind: components["schemas"]["RateKind"];
-            /** @description Horas contratadas en tarifa por horas; null en tarifa por noche. */
-            hours: number | null;
-            /** Format: date-time */
-            checkInAt: string;
-            /** Format: date-time */
-            expectedCheckOut: string;
-            /** Format: date-time */
-            actualCheckOut: string | null;
-            travelReason: string | null;
-            notes: string | null;
-            /** Format: date-time */
-            migrationsReportedAt: string | null;
-            /** @description Algún huésped con CE, pasaporte o PTP: debe reportarse a Migraciones. */
-            hasForeignGuests: boolean;
-            /** @example 50.00 */
-            chargesTotal: string;
-            /** @example 50.00 */
-            paymentsTotal: string;
-            /** @example 50.00 */
-            balance: string;
-            guests: {
-                /** Format: uuid */
-                id: string;
-                documentType: components["schemas"]["DocumentType"];
-                documentNumber: string;
-                fullName: string;
-                /** Format: date */
-                birthDate: string;
-                /** @enum {string} */
-                sex: "M" | "F";
-                nationality: string;
-                residence: string;
-                phone: string | null;
-                isHolder: boolean;
-            }[];
-            minors: {
-                /** Format: uuid */
-                id: string;
-                fullName: string;
-                documentType: components["schemas"]["DocumentType"] & unknown;
-                documentNumber: string | null;
-                /** Format: date */
-                birthDate: string;
-                guardianRelation: components["schemas"]["GuardianRelation"];
-                accreditation: string | null;
-            }[];
-        };
-        CreateStayCharge: {
-            /** @enum {string} */
-            kind: "EXTRA_HOURS" | "OTHER";
-            /** @example Lavandería */
-            description: string;
-            suggestedAmount?: number | null;
-            /** @example 10 */
-            amount: number;
-        };
-        CreateStayPayment: {
-            /** @enum {string} */
-            paymentMethod: "CASH" | "YAPE";
-            /** @example 50 */
-            amount: number;
-        };
-        VoidStayPayment: {
-            /** @example Se digitó 500 en vez de 50 */
-            reason: string;
-        };
-        CheckOut: {
-            /**
-             * @description Adicional cobrado por salir tarde. Si se omite se usa el sugerido por el servidor; 0 lo condona. Se guarda junto al sugerido.
-             * @example 20
-             */
-            extraAmount?: number;
-            /** @description Cobro del saldo en el mismo paso; requiere una caja abierta. */
-            payment?: {
-                /** @enum {string} */
-                paymentMethod: "CASH" | "YAPE";
-                /** @example 50 */
-                amount: number;
-            };
-        };
-        StayMigrations: {
-            reported: boolean;
-        };
-        StoreSettings: {
-            /** @example 12:00 */
-            checkoutTime: string;
-            extraToleranceMinutes: number;
         };
         UpdateStoreSettings: {
             /**
@@ -4246,255 +4385,31 @@ export interface components {
              */
             extraToleranceMinutes?: number;
         };
-        StoreUser: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** Format: email */
-            email: string;
-            /** @enum {string} */
-            role: "ADMIN" | "GUEST";
-            active: boolean;
-        };
-        CreateStoreUser: {
-            /** @example Juan Pérez */
-            name: string;
-            /**
-             * Format: email
-             * @example juan@example.com
-             */
-            email: string;
-            /** @example Secret1234567 */
-            password: string;
-        };
         UpdateStoreUser: {
             active: boolean;
         };
-        Supplier: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            storeId: string;
-            name: string;
-            /** Format: date-time */
-            createdAt: string;
+        VoidMovement: {
+            reason: string;
         };
-        SupplierInput: {
-            name: string;
+        VoidStayPayment: {
+            /** @example Se digitó 500 en vez de 50 */
+            reason: string;
         };
     };
     responses: {
-        /** @description Conflicto de estado o registro asociado a otras operaciones. El mensaje indica el motivo concreto. */
-        OperationConflict: {
+        /** @description Solicitud incorrecta, JSON inválido o token ausente, mal formado o expirado. */
+        BadRequest: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 /**
                  * @example {
-                 *       "success": false,
                  *       "error": {
-                 *         "code": "CONFLICT",
-                 *         "message": "La operación no puede realizarse con el estado actual"
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description La tienda ya tiene una caja abierta. */
-        CashRegisterAlreadyOpen: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "CONFLICT",
-                 *         "message": "Ya existe una caja abierta en esta tienda"
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description La caja ya está cerrada. */
-        CashRegisterClosed: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "CONFLICT",
-                 *         "message": "La caja está cerrada"
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Caja inexistente o perteneciente a otra tienda. */
-        CashRegisterNotFound: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "NOT_FOUND",
-                 *         "message": "La caja no existe"
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
-        CashRegisterOpeningValidation: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "VALIDATION_ERROR",
-                 *         "message": "Error de validación",
-                 *         "fields": [
-                 *           {
-                 *             "field": "openingAmount",
-                 *             "message": "El efectivo inicial debe ser un importe no negativo con máximo dos decimales"
-                 *           }
-                 *         ]
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
-        CashRegisterClosingValidation: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "VALIDATION_ERROR",
-                 *         "message": "Error de validación",
-                 *         "fields": [
-                 *           {
-                 *             "field": "notes",
-                 *             "message": "Debe explicar la diferencia entre el efectivo contado y el esperado"
-                 *           }
-                 *         ]
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
-        CashMovementValidation: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "VALIDATION_ERROR",
-                 *         "message": "Error de validación",
-                 *         "fields": [
-                 *           {
-                 *             "field": "reason",
-                 *             "message": "El motivo es obligatorio"
-                 *           }
-                 *         ]
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
-        CashRegisterQueryValidation: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "VALIDATION_ERROR",
-                 *         "message": "Error de validación",
-                 *         "fields": [
-                 *           {
-                 *             "field": "page",
-                 *             "message": "page debe ser >= 1 y limit debe estar entre 1 y 100"
-                 *           }
-                 *         ]
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
-        CashMovementQueryValidation: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "VALIDATION_ERROR",
-                 *         "message": "Error de validación",
-                 *         "fields": [
-                 *           {
-                 *             "field": "limit",
-                 *             "message": "page debe ser >= 1 y limit debe estar entre 1 y 100"
-                 *           }
-                 *         ]
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
-        CashRegisterIdValidation: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "VALIDATION_ERROR",
-                 *         "message": "Error de validación",
-                 *         "fields": [
-                 *           {
-                 *             "field": "id",
-                 *             "message": "ID de caja inválido"
-                 *           }
-                 *         ]
-                 *       }
+                 *         "code": "BAD_REQUEST",
+                 *         "message": "Token no proporcionado"
+                 *       },
+                 *       "success": false
                  *     }
                  */
                 "application/json": components["schemas"]["ApiError"];
@@ -4509,21 +4424,273 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description Sin caja abierta, caja cerrada, producto desactivado o stock insuficiente. */
-        SaleConflict: {
+        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
+        CashMovementQueryValidation: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "fields": [
+                 *           {
+                 *             "field": "limit",
+                 *             "message": "page debe ser >= 1 y limit debe estar entre 1 y 100"
+                 *           }
+                 *         ],
+                 *         "message": "Error de validación"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description Habitación no disponible, estadía cerrada, sin caja abierta para cobrar, pago mayor al saldo o check-out con saldo pendiente. */
-        StayConflict: {
+        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
+        CashMovementValidation: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "fields": [
+                 *           {
+                 *             "field": "reason",
+                 *             "message": "El motivo es obligatorio"
+                 *           }
+                 *         ],
+                 *         "message": "Error de validación"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description La tienda ya tiene una caja abierta. */
+        CashRegisterAlreadyOpen: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "CONFLICT",
+                 *         "message": "Ya existe una caja abierta en esta tienda"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description La caja ya está cerrada. */
+        CashRegisterClosed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "CONFLICT",
+                 *         "message": "La caja está cerrada"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
+        CashRegisterClosingValidation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "fields": [
+                 *           {
+                 *             "field": "notes",
+                 *             "message": "Debe explicar la diferencia entre el efectivo contado y el esperado"
+                 *           }
+                 *         ],
+                 *         "message": "Error de validación"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
+        CashRegisterIdValidation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "fields": [
+                 *           {
+                 *             "field": "id",
+                 *             "message": "ID de caja inválido"
+                 *           }
+                 *         ],
+                 *         "message": "Error de validación"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Caja inexistente o perteneciente a otra tienda. */
+        CashRegisterNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "La caja no existe"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
+        CashRegisterOpeningValidation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "fields": [
+                 *           {
+                 *             "field": "openingAmount",
+                 *             "message": "El efectivo inicial debe ser un importe no negativo con máximo dos decimales"
+                 *           }
+                 *         ],
+                 *         "message": "Error de validación"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Datos inválidos en el cuerpo, identificador o query. Los campos afectados aparecen en error.fields. */
+        CashRegisterQueryValidation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "fields": [
+                 *           {
+                 *             "field": "page",
+                 *             "message": "page debe ser >= 1 y limit debe estar entre 1 y 100"
+                 *           }
+                 *         ],
+                 *         "message": "Error de validación"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Conflicto: registro duplicado, producto desactivado o stock insuficiente. */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "CONFLICT",
+                 *         "message": "El registro ya existe"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Base de datos no disponible. */
+        DatabaseUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "DB_ERROR",
+                 *         "message": "Base de datos no disponible"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description El rol del usuario no tiene permiso para esta operación. */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "FORBIDDEN",
+                 *         "message": "Acceso denegado. Se requiere ser Administrador"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Error interno del servidor. */
+        InternalError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "INTERNAL_ERROR",
+                 *         "message": "Internal server error"
+                 *       },
+                 *       "success": false
+                 *     }
+                 */
                 "application/json": components["schemas"]["ApiError"];
             };
         };
@@ -4545,39 +4712,57 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description Base de datos no disponible. */
-        DatabaseUnavailable: {
+        /** @description Recurso no encontrado. */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 /**
                  * @example {
-                 *       "success": false,
                  *       "error": {
-                 *         "code": "DB_ERROR",
-                 *         "message": "Base de datos no disponible"
-                 *       }
+                 *         "code": "NOT_FOUND",
+                 *         "message": "Recurso no encontrado"
+                 *       },
+                 *       "success": false
                  *     }
                  */
                 "application/json": components["schemas"]["ApiError"];
             };
         };
-        /** @description Solicitud incorrecta, JSON inválido o token ausente, mal formado o expirado. */
-        BadRequest: {
+        /** @description Conflicto de estado o registro asociado a otras operaciones. El mensaje indica el motivo concreto. */
+        OperationConflict: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 /**
                  * @example {
-                 *       "success": false,
                  *       "error": {
-                 *         "code": "BAD_REQUEST",
-                 *         "message": "Token no proporcionado"
-                 *       }
+                 *         "code": "CONFLICT",
+                 *         "message": "La operación no puede realizarse con el estado actual"
+                 *       },
+                 *       "success": false
                  *     }
                  */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Sin caja abierta, caja cerrada, producto desactivado o stock insuficiente. */
+        SaleConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description Habitación no disponible, estadía cerrada, sin caja abierta para cobrar, pago mayor al saldo o check-out con saldo pendiente. */
+        StayConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
@@ -4589,65 +4774,11 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "success": false,
                  *       "error": {
                  *         "code": "UNAUTHORIZED",
                  *         "message": "No autorizado"
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description El rol del usuario no tiene permiso para esta operación. */
-        Forbidden: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "FORBIDDEN",
-                 *         "message": "Acceso denegado. Se requiere ser Administrador"
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Recurso no encontrado. */
-        NotFound: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "NOT_FOUND",
-                 *         "message": "Recurso no encontrado"
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Conflicto: registro duplicado, producto desactivado o stock insuficiente. */
-        Conflict: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "CONFLICT",
-                 *         "message": "El registro ya existe"
-                 *       }
+                 *       },
+                 *       "success": false
                  *     }
                  */
                 "application/json": components["schemas"]["ApiError"];
@@ -4661,35 +4792,17 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "success": false,
                  *       "error": {
                  *         "code": "VALIDATION_ERROR",
-                 *         "message": "Error de validación",
                  *         "fields": [
                  *           {
                  *             "field": "items",
                  *             "message": "Debe incluir al menos un producto"
                  *           }
-                 *         ]
-                 *       }
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApiError"];
-            };
-        };
-        /** @description Error interno del servidor. */
-        InternalError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "success": false,
-                 *       "error": {
-                 *         "code": "INTERNAL_ERROR",
-                 *         "message": "Internal server error"
-                 *       }
+                 *         ],
+                 *         "message": "Error de validación"
+                 *       },
+                 *       "success": false
                  *     }
                  */
                 "application/json": components["schemas"]["ApiError"];

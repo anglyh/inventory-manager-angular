@@ -38,6 +38,7 @@
     "cally": "0.9.2",
     "openapi-fetch": "^0.17.0",
     "postcss": "^8.5.8",
+    "read-excel-file": "^9.3.26",
     "rxjs": "~7.8.0",
     "tailwindcss": "^4.2.1",
     "tslib": "^2.3.0"

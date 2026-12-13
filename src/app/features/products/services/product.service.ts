@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of, tap } from 'rxjs';
-import { BarcodeLookup, Product, ProductOption, ProductUpsertBody, ProductWithStock } from '../interfaces/product.interface';
+import { BarcodeLookup, BulkCreateProductsBody, BulkCreateProductsResult, Product, ProductOption, ProductUpsertBody, ProductWithStock } from '../interfaces/product.interface';
 import { environment } from '@environments/environment';
 import { Options, PaginatedResponse } from '@/shared/interfaces/pagination.interface';
 
@@ -56,6 +56,10 @@ export class ProductService {
 
   createProduct(product: ProductUpsertBody): Observable<Product> {
     return this.http.post<Product>(`${baseUrl}`, product);
+  }
+
+  bulkCreateProducts(body: BulkCreateProductsBody): Observable<BulkCreateProductsResult> {
+    return this.http.post<BulkCreateProductsResult>(`${baseUrl}/bulk`, body);
   }
 
   updateProduct(id: string, product: Partial<ProductUpsertBody>): Observable<Product> {
