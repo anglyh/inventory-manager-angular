@@ -57,6 +57,8 @@ export class ProductForm {
   onCancel = output();
 
   productInitialData = input<Partial<ProductWithStock> | null>(null)
+  /** Indica si el modal contenedor está abierto para mover el foco al campo más útil. */
+  isOpen = input(false)
   /** Resultado de una búsqueda por código hecha antes de abrir el formulario (escaneo desde la página). */
   initialLookup = input<BarcodeLookup | null>(null)
   /** Se pidió editar el producto que ya tiene el código buscado. */
@@ -75,6 +77,8 @@ export class ProductForm {
 
   // --- Código de barras: escáner, lector de mano (dígitos + Enter) y datos sugeridos ---
   private barcodeInput = viewChild<ElementRef<HTMLInputElement>>('barcodeInput')
+  private nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput')
+  private salePriceInput = viewChild<ElementRef<HTMLInputElement>>('salePriceInput')
   scannerOpen = signal(false)
   lookingUp = signal(false)
   barcodeError = signal<string | null>(null)
@@ -118,6 +122,41 @@ export class ProductForm {
     this.barcodeInput()?.nativeElement.focus()
   }
 
+  /**
+   * Coloca el cursor en el campo más útil según el contexto:
+   * - Edición: Nombre.
+   * - Nuevo con sugerencia ya completada: Precio de venta (seleccionado para escribir directo).
+   * - Nuevo con código pero sin sugerencia: Nombre.
+   * - Nuevo vacío: Código de barras.
+   */
+  private focusSmartField() {
+    setTimeout(() => {
+      if (this.productInitialData()?.id) {
+        this.nameInput()?.nativeElement.focus()
+        return
+      }
+      const hasBarcode = Boolean((this.productForm.controls.barcode.value ?? '').trim())
+      const hasName = Boolean((this.productForm.controls.name.value ?? '').trim())
+      if (hasBarcode && hasName) {
+        const priceEl = this.salePriceInput()?.nativeElement
+        priceEl?.focus()
+        priceEl?.select()
+      } else if (hasBarcode) {
+        this.nameInput()?.nativeElement.focus()
+      } else {
+        this.barcodeInput()?.nativeElement.focus()
+      }
+    }, 0)
+  }
+
+  focusEffect = effect(() => {
+    if (!this.isOpen()) return
+    // Leer initialData e initialLookup para re-enfocar cuando se cambia de producto/escaneo.
+    this.productInitialData()
+    this.initialLookup()
+    untracked(() => this.focusSmartField())
+  })
+
   lookupBarcode() {
     const code = (this.productForm.controls.barcode.value ?? '').trim()
     this.barcodeError.set(null)
@@ -135,6 +174,9 @@ export class ProductForm {
         next: lookup => {
           this.lookup.set(lookup)
           this.applySuggestion(lookup)
+          if (!lookup.existingProduct) {
+            this.focusSmartField()
+          }
         },
         error: error => {
           this.globalNotification.show(resolveApiError(error, 'No se pudo buscar el código.').message, 'error')

@@ -15,6 +15,7 @@ import { ProductTable } from '@/features/products/components/product-table/produ
 import { DeleteConfirmDialog } from '@/features/rooms/components/delete-confirm-dialog/delete-confirm-dialog';
 import { BarcodeLookup, ProductWithStock } from '@/features/products/interfaces/product.interface';
 import { BarcodeScanner } from '@/features/products/components/barcode-scanner/barcode-scanner';
+import { expandUpcE, isValidGtin } from '@/features/products/utils/gtin';
 import { GlobalNotificationService } from '@/shared/components/global-notification/global-notification.service';
 import { resolveApiError } from '@/shared/utils/api-error';
 import { ProductService } from '@/features/products/services/product.service';
@@ -30,6 +31,9 @@ import { PRODUCTS_TABS } from '@/admin-dashboard/module-tabs';
   selector: 'app-products-page',
   imports: [ProductTable, Pagination, ProductForm, ProductImportModal, DeleteConfirmDialog, Modal, SearchProduct, NgIcon, CategoryMultiselectFilter, ModuleTabs, Button, BarcodeScanner],
   viewProviders: [provideIcons({ tablerAlertTriangle, tablerPlus, tablerChevronDown, tablerScan, tablerUpload, tablerX })],
+  host: {
+    '(window:keydown)': 'onWindowKeydown($event)',
+  },
   templateUrl: './products-page.html',
 })
 export class ProductsPage {
@@ -53,6 +57,49 @@ export class ProductsPage {
   initialLookup = signal<BarcodeLookup | null>(null);
   scannerOpen = signal(false);
   lookingUp = signal(false);
+  private scanBuffer = '';
+  private lastScanKeyAt = 0;
+
+  /**
+   * Detecta un lector de mano (pistola USB/Bluetooth) en la página sin abrir el modal antes:
+   * acumula dígitos que llegan en ráfaga rápida y, al recibir Enter con un GTIN válido, lo busca.
+   */
+  onWindowKeydown(event: KeyboardEvent) {
+    if (!this.isAdmin() || this.lookingUp() || this.isModalOpen() || this.isImportModalOpen() || this.scannerOpen() || this.deleteOpen()) {
+      this.scanBuffer = '';
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) {
+      return;
+    }
+
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const now = Date.now();
+    if (event.key === 'Enter') {
+      if (this.scanBuffer.length >= 8 && now - this.lastScanKeyAt <= 150) {
+        const candidate = expandUpcE(this.scanBuffer) ?? this.scanBuffer;
+        if (isValidGtin(candidate)) {
+          event.preventDefault();
+          this.scanBuffer = '';
+          this.onScanned(candidate);
+          return;
+        }
+      }
+      this.scanBuffer = '';
+      return;
+    }
+
+    if (/^\d$/.test(event.key)) {
+      if (now - this.lastScanKeyAt > 120) this.scanBuffer = '';
+      this.scanBuffer += event.key;
+      this.lastScanKeyAt = now;
+    } else if (event.key !== 'Shift') {
+      this.scanBuffer = '';
+    }
+  }
 
   searchTerm = toSignal(
     this.activatedRoute.queryParamMap.pipe(

@@ -3,10 +3,10 @@
   <input
     type="text"
     id="productSearchInput"
-    placeholder="Buscar producto"
+    [placeholder]="barcodeScanEnabled() ? 'Buscar o escanear código' : 'Buscar producto'"
     [value]="searchTerm()"
     (input)="searchTerm.set(searchInputRef.value)"
-    (keydown.enter)="search(searchInputRef.value)"
+    (keydown.enter)="onEnter(searchInputRef.value, searchInputRef)"
     #searchInputRef
   />
   @if (searchTerm()) {

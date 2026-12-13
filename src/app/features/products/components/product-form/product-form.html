@@ -3,86 +3,16 @@
 </h3>
 
 <form
-  class="flex flex-col gap-3" 
+  class="flex flex-col gap-3"
   (ngSubmit)="onSubmit()"
   [formGroup]="productForm"
 >
-  <!-- Datos sugeridos por el código de barras: la persona confirma antes de guardar. -->
-  @if (suggestion(); as suggestion) {
-    <div class="flex items-center gap-3 rounded-field bg-base-200/60 p-3">
-      @if (suggestion.imageUrl) {
-        <img
-          [src]="suggestion.imageUrl"
-          alt=""
-          class="size-14 shrink-0 rounded-field bg-base-100 object-contain"
-          loading="lazy"
-          referrerpolicy="no-referrer"
-        />
-      }
-      <div class="flex min-w-0 flex-col">
-        <span class="truncate font-medium text-base-content">{{ suggestion.name }}</span>
-        <small class="text-neutral">Datos sugeridos de {{ sourceLabel() }}. Revisa antes de guardar.</small>
-      </div>
-    </div>
-  }
-
-  <!-- Nombre -->
-  <label class="form-control w-full">
-    <div class="label">
-      <span class="label-text font-medium text-base-content mb-1">Nombre del producto</span>
-    </div>
-    <input type="text" maxlength="50" placeholder="Ej. Agua mineral 500ml" class="input input-bordered w-full" formControlName="name" />
-    @if (productForm.controls.name.touched && productForm.controls.name.invalid) {
-      <small role="alert" class="mt-1 block text-error">
-        @if (productForm.controls.name.hasError('maxlength')) {
-          Máximo 50 caracteres.
-        } @else {
-          Ingresa el nombre del producto.
-        }
-      </small>
-    }
-  </label>
-
-  <!-- Precio y Stock Mínimo -->
-  <div class="grid grid-cols-2 gap-4">
-    <label class="form-control w-full">
-      <div class="label">
-        <span class="label-text font-medium text-base-content mb-1">Precio de venta</span>
-      </div>
-      <label class="input input-bordered flex items-center gap-2">
-        <span class="text-base-content/60">S/</span>
-        <input type="number" step="0.01" placeholder="2.50" class="grow tabular-nums" formControlName="salePrice" min="0.01" />
-      </label>
-      @if (productForm.controls.salePrice.touched && productForm.controls.salePrice.invalid) {
-        <small role="alert" class="mt-1 block text-error">
-          @if (productForm.controls.salePrice.hasError('money')) {
-            Máximo 2 decimales.
-          } @else {
-            Ingresa un precio mayor a 0.
-          }
-        </small>
-      }
-    </label>
-
-    <label class="form-control w-full">
-      <div class="label">
-        <span class="label-text font-medium text-base-content mb-1">Stock mínimo</span>
-      </div>
-      <label class="input input-bordered flex items-center gap-2">
-        <input type="number" step="1" placeholder="Ej. 10" class="grow tabular-nums" formControlName="minStock" min="0" />
-      </label>
-      @if (productForm.controls.minStock.touched && productForm.controls.minStock.invalid) {
-        <small role="alert" class="mt-1 block text-error">
-          Ingresa un número entero desde 0.
-        </small>
-      }
-    </label>
-  </div>
-
-  <!-- Código de barras: un <div> y no un <label>, porque contiene botones. -->
+  <!-- Código de barras al inicio: escanear o escribirlo autocompleta el nombre y detecta duplicados. -->
   <div class="form-control w-full">
     <label class="label" for="product-barcode">
-      <span class="label-text font-medium text-base-content mb-1">Código de barras</span>
+      <span class="label-text font-medium text-base-content mb-1">
+        Código de barras <span class="font-normal text-neutral">(opcional)</span>
+      </span>
     </label>
     <div class="flex items-center gap-2">
       <label class="input input-bordered flex w-full items-center gap-2">
@@ -91,7 +21,7 @@
           id="product-barcode"
           type="text"
           placeholder="Ej. 7501030300050"
-          class="grow"
+          class="grow tabular-nums"
           formControlName="barcode"
           inputmode="numeric"
           autocomplete="off"
@@ -119,6 +49,93 @@
     } @else {
       <small class="mt-1 block text-neutral">Escanéalo o escríbelo y presiona Enter.</small>
     }
+  </div>
+
+  <!-- Datos sugeridos por el código de barras: la persona confirma antes de guardar. -->
+  @if (suggestion(); as suggestion) {
+    <div class="flex items-center gap-3 rounded-field bg-base-200/60 p-3">
+      @if (suggestion.imageUrl) {
+        <img
+          [src]="suggestion.imageUrl"
+          alt=""
+          class="size-14 shrink-0 rounded-field bg-base-100 object-contain"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+      }
+      <div class="flex min-w-0 flex-col">
+        <span class="truncate font-medium text-base-content">{{ suggestion.name }}</span>
+        <small class="text-neutral">Datos sugeridos de {{ sourceLabel() }}. Revisa antes de guardar.</small>
+      </div>
+    </div>
+  }
+
+  <!-- Nombre -->
+  <label class="form-control w-full">
+    <div class="label">
+      <span class="label-text font-medium text-base-content mb-1">Nombre del producto</span>
+    </div>
+    <input
+      #nameInput
+      type="text"
+      maxlength="50"
+      placeholder="Ej. Agua mineral 500ml"
+      class="input input-bordered w-full"
+      formControlName="name"
+    />
+    @if (productForm.controls.name.touched && productForm.controls.name.invalid) {
+      <small role="alert" class="mt-1 block text-error">
+        @if (productForm.controls.name.hasError('maxlength')) {
+          Máximo 50 caracteres.
+        } @else {
+          Ingresa el nombre del producto.
+        }
+      </small>
+    }
+  </label>
+
+  <!-- Precio y Stock Mínimo -->
+  <div class="grid grid-cols-2 gap-4">
+    <label class="form-control w-full">
+      <div class="label">
+        <span class="label-text font-medium text-base-content mb-1">Precio de venta</span>
+      </div>
+      <label class="input input-bordered flex items-center gap-2">
+        <span class="text-base-content/60">S/</span>
+        <input
+          #salePriceInput
+          type="number"
+          step="0.01"
+          placeholder="2.50"
+          class="grow tabular-nums"
+          formControlName="salePrice"
+          min="0.01"
+        />
+      </label>
+      @if (productForm.controls.salePrice.touched && productForm.controls.salePrice.invalid) {
+        <small role="alert" class="mt-1 block text-error">
+          @if (productForm.controls.salePrice.hasError('money')) {
+            Máximo 2 decimales.
+          } @else {
+            Ingresa un precio mayor a 0.
+          }
+        </small>
+      }
+    </label>
+
+    <label class="form-control w-full">
+      <div class="label">
+        <span class="label-text font-medium text-base-content mb-1">Stock mínimo</span>
+      </div>
+      <label class="input input-bordered flex items-center gap-2">
+        <input type="number" step="1" placeholder="Ej. 10" class="grow tabular-nums" formControlName="minStock" min="0" />
+      </label>
+      @if (productForm.controls.minStock.touched && productForm.controls.minStock.invalid) {
+        <small role="alert" class="mt-1 block text-error">
+          Ingresa un número entero desde 0.
+        </small>
+      }
+    </label>
   </div>
 
   <div class="form-control w-full">
