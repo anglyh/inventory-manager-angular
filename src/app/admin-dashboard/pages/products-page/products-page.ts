@@ -12,6 +12,7 @@ import { Category } from '@/features/categories/interfaces/category.interface';
 import { ProductForm } from "@/features/products/components/product-form/product-form";
 import { ProductImportModal } from '@/features/products/components/product-import-modal/product-import-modal';
 import { ProductTable } from '@/features/products/components/product-table/product-table';
+import { DeleteConfirmDialog } from '@/features/rooms/components/delete-confirm-dialog/delete-confirm-dialog';
 import { BarcodeLookup, ProductWithStock } from '@/features/products/interfaces/product.interface';
 import { BarcodeScanner } from '@/features/products/components/barcode-scanner/barcode-scanner';
 import { GlobalNotificationService } from '@/shared/components/global-notification/global-notification.service';
@@ -27,7 +28,7 @@ import { PRODUCTS_TABS } from '@/admin-dashboard/module-tabs';
 
 @Component({
   selector: 'app-products-page',
-  imports: [ProductTable, Pagination, ProductForm, ProductImportModal, Modal, SearchProduct, NgIcon, CategoryMultiselectFilter, ModuleTabs, Button, BarcodeScanner],
+  imports: [ProductTable, Pagination, ProductForm, ProductImportModal, DeleteConfirmDialog, Modal, SearchProduct, NgIcon, CategoryMultiselectFilter, ModuleTabs, Button, BarcodeScanner],
   viewProviders: [provideIcons({ tablerAlertTriangle, tablerPlus, tablerChevronDown, tablerScan, tablerUpload, tablerX })],
   templateUrl: './products-page.html',
 })
@@ -44,6 +45,10 @@ export class ProductsPage {
   isModalOpen = signal(false);
   isImportModalOpen = signal(false);
   importModal = viewChild(ProductImportModal);
+  deleteOpen = signal(false);
+  deleteTarget = signal<ProductWithStock | null>(null);
+  deleting = signal(false);
+  deleteError = signal<string | null>(null);
   /** Búsqueda por código que abre el formulario (escaneo); el formulario completa los campos vacíos. */
   initialLookup = signal<BarcodeLookup | null>(null);
   scannerOpen = signal(false);
@@ -161,6 +166,52 @@ export class ProductsPage {
   reloadCatalog() {
     this.productResource.reload();
     this.categoriesResource.reload();
+  }
+
+  askDelete(product: ProductWithStock) {
+    this.deleteTarget.set(product);
+    this.deleteError.set(null);
+    this.deleteOpen.set(true);
+  }
+
+  deleteHint(product: ProductWithStock | null): string {
+    if (product && product.stock > 0) {
+      return `Aún tiene ${product.stock} ${product.stock === 1 ? 'unidad' : 'unidades'} en stock. Si ya tuvo movimientos se desactivará para conservar el historial.`;
+    }
+    return 'Si no tiene movimientos se borrará definitivamente; si ya tuvo ventas o compras se desactivará para conservar el historial.';
+  }
+
+  confirmDelete() {
+    const product = this.deleteTarget();
+    if (!product || this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+
+    this.productService
+      .deleteProduct(product.id)
+      .pipe(finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.deleteOpen.set(false);
+          this.notification.show(`Producto «${product.name}» eliminado`, 'success');
+          const itemsOnPage = this.productResource.value()?.data.length ?? 0;
+          const currentPage = this.paginationService.currentPage();
+          if (itemsOnPage <= 1 && currentPage > 1) {
+            void this.router.navigate([], {
+              relativeTo: this.activatedRoute,
+              queryParams: { page: currentPage - 1 },
+              queryParamsHandling: 'merge',
+            });
+          } else {
+            this.productResource.reload();
+          }
+        },
+        error: error => {
+          const resolved = resolveApiError(error, 'No se pudo eliminar el producto.');
+          if (resolved.redirect) void this.router.navigate([resolved.redirect]);
+          else this.deleteError.set(resolved.message);
+        },
+      });
   }
 
   onCategoryChange(ids: string[]) {

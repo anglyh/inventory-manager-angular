@@ -65,6 +65,7 @@
       [loading]="productResource.isLoading()"
       [editable]="isAdmin()"
       (edit)="openModal($event)"
+      (remove)="askDelete($event)"
     />
   </section>
 
@@ -122,6 +123,18 @@
     (closed)="closeImportModal()"
   />
 </app-modal>
+
+<!-- delete-product-confirm -->
+<delete-confirm-dialog
+  [open]="deleteOpen()"
+  [title]="'¿Eliminar «' + (deleteTarget()?.name ?? '') + '»?'"
+  [hint]="deleteHint(deleteTarget())"
+  [busy]="deleting()"
+  [error]="deleteError()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="deleteOpen.set(false)"
+  (closed)="deleteOpen.set(false)"
+/>
 
 <!-- Escanear desde la página: busca el código y abre el producto existente o uno nuevo con lo sugerido. -->
 <barcode-scanner

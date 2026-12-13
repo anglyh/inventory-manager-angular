@@ -73,6 +73,7 @@
                   </app-button>
                   <ul tabindex="-1" class="dropdown-content menu z-10 w-36 rounded-box bg-base-100 p-1 shadow-lg">
                     <li><button type="button" (click)="edit.emit(product); blurActive()">Editar</button></li>
+                    <li><button type="button" class="text-error" (click)="remove.emit(product); blurActive()">Eliminar</button></li>
                   </ul>
                 </div>
               </td>

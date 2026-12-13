@@ -25,6 +25,7 @@ export class ProductTable {
   readonly skeletonRows = [0, 1, 2, 3, 4, 5] as const;
 
   edit = output<ProductWithStock>();
+  remove = output<ProductWithStock>();
 
   statusOf(product: ProductWithStock): StockStatus {
     if (!product.isActive) return { label: 'Inactivo', class: 'bg-base-200 text-neutral' };
